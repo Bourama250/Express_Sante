@@ -1,0 +1,160 @@
+.body {
+    background-color: #f4f4f4;
+    width: auto;
+    height: 800px;
+    padding: auto;
+    text-align: center;
+    color: black;
+    
+
+}
+.root {
+    background-color: #b0e5f5;
+    padding: 20px;
+    height: auto;
+    
+}
+
+img {
+    width: 30px;
+    height: 30px;
+    margin: 10px 5px;
+}
+
+.corps {
+    display: flex;
+    flex-direction: row;
+    width: auto;
+    justify-content: space-around;
+    padding: 20px;
+    background-color: #f4f4f4;
+    height: 800px;
+    border-radius: 15px;
+}
+
+.lateral {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    background-color: lightblue;
+    width: 28%;
+    height: 90%;
+    margin: 5px;
+    border-radius: 10px 0 0 10px;
+
+}
+
+.principal {
+    padding: 20px;
+    background-color: lightgray;
+    width: 70%;
+    height: 90%;
+    margin: 5px;
+    border-radius: 0 10px 10px 0;
+
+}
+.greeting {
+    font-family:'Trebuchet MS', 'Lucida Sans Unicode', 'Lucida Grande', 'Lucida Sans', Arial, sans-serif;
+    font-style: italic;
+}
+
+.divgride {
+    display: grid;
+    gap: 5px 10px;
+    grid-template-rows: 1fr 1fr;
+    grid-template-columns: 1fr 1fr;
+    height: 90%;
+
+}
+
+.grid-item {
+    padding: 10px;
+    border-radius: 10px;
+
+}
+
+
+.rdv {
+    grid-column: span 2;
+}
+
+.rdvinfos {
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    justify-content: space-between;
+}
+
+button {
+    height: 40px;
+    width: 250px;
+    font-size: large;
+    background-color: rgba(0, 81, 255, 0.938);
+    border-radius: 10px;
+    color: white;
+}
+
+.notification {
+    grid-column: 1fr;
+}
+
+.noti {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+}
+
+.suivi {
+    grid-column: 1fr;
+}
+
+.icone {
+    display: flex;
+    flex-direction: row;
+    padding: 5px 10px;
+    align-items: center;
+    width: 300px;
+    height: 40px;
+     border-radius: 10px;
+     font-size: large;
+}
+
+.icone :hover {
+    display: flex;
+    flex-direction: row;
+    padding: 10px;
+    align-items: center;
+    background-color: greenyellow;
+    width: 70%;
+    height: 50px;
+     border-radius: 10px;
+     font-size: large;
+}
+
+.iconenoti {
+    display: flex;
+    flex-direction: column;
+    padding: 10px;
+    align-items: start;
+}
+
+
+.icone img {
+    margin: 0 10px;
+    width: 30px;
+    height: 30px;
+    position: inherit;
+}
+
+.iconec {
+    display: flex;
+    flex-direction: row;
+    font-size: larger;
+    align-items: center;
+    font-family: 'Gill Sans', 'Gill Sans MT', Calibri, 'Trebuchet MS', sans-serif;
+}
+
+.iconec img {
+    width: 50px;
+    height: 50px;
+}

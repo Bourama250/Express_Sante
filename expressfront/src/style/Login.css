@@ -1,0 +1,96 @@
+.root-login {
+    height: 100vh;
+    width: 100vw;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background-color: dodgerblue;
+    color: white;
+    background-image: url('/public/Group\(1\).png'), url('/public/Group.png'), url('/public/Group\(3\).png');
+    background-position: bottom left, center center right, bottom right;
+    background-repeat: no-repeat, no-repeat, repeat;
+    background-size:auto, auto, cover;
+    background-color: dodgerblue;
+
+}
+
+.div-midle {
+    background:radial-gradient(circle,#0085FF, #003465);
+    width: 80%;
+    height: 80%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border-radius: 20px;
+    opacity: 100%;
+    
+}
+ 
+.div-center {
+    background-color: #5882C1;
+    width: 40%;
+    height: 80%;
+    display: flex;
+    position: relative;
+    flex-direction: column;
+    align-items: center;
+    border-radius: 20px;
+    backdrop-filter: blur(20px);
+    
+}
+
+.top {
+    display: block;
+    position: relative;
+}
+.top p{
+    position: absolute;
+    left:1px
+     ;
+}
+.div-input {
+    display: flex;
+    flex-direction: inherit;
+    justify-content: space-between;
+    height: 70%;
+    width: 65%;
+}
+.final-div {
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+}
+form {
+    display: flex;
+    flex-direction: column;
+}
+input[type='submit'] {
+    background-color: rgba(0, 0, 139, 0.5);
+    color: white;
+    font-size: medium;
+    font-weight: bold;
+}
+form  input{
+    height: 40px;
+    border-radius: 10px;
+}
+.div-logo {
+    display: flex;
+    justify-content: space-between;
+}
+.div-logo-img {
+    background-color: white;
+    width: 20%;
+    border-radius: 10px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+label {
+    margin-top: 15px;
+}
+.midle {
+    display: block;
+    text-align: center;
+}

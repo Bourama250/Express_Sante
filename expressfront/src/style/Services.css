@@ -1,0 +1,134 @@
+.services-root {
+    display: flex;
+    flex-direction: column;
+    width: 100vw;
+    align-items: center;
+}
+
+.services-containner {
+    display: flex;
+    justify-content: space-around;
+ 
+    padding: 10px;
+    padding-bottom: 10px;
+    margin-bottom: 20px;
+
+}
+
+.top-img {
+    width: 70%;
+    height: 300px;
+    background: url('/public/IMG-20251010-WA0015.jpg');
+}
+
+.contain {
+    display: flex;
+    flex-direction: column;
+
+    align-items: center;
+    justify-content: center;
+    width: 30%;
+    padding: 0 10px;
+    position: relative;
+    height: 350px;
+    border-radius: 10px;
+}
+
+.contain button {
+    display: none;
+    width: auto;
+    border: none;
+    height: 40px;
+    border-radius: 20px;
+    padding: .3em .9em;
+
+}
+
+.contain:hover {
+    background-color: rgba(0, 0, 0, .2);
+    transition: background-color .5s;
+}
+
+.contain img {
+    width: 80px;
+    height: 80px;
+    position: absolute;
+    top: -15%;
+
+
+}
+
+.contain:hover button {
+    display: block;
+    position: absolute;
+    bottom: 20px;
+    right: 20px;
+    background-color: rgba(4, 113, 238, 0.2);
+    transition: background-color 1s;
+}
+
+/*
+====================================================
+style for servicelist component
+====================================================
+*/
+.div-element {
+    display: flex;
+    justify-content: space-between;
+    width: 65%;
+    height: fit-content;
+    border-bottom: 2px solid darkgrey;
+}
+h2 {
+    border-bottom: 2px solid darkgrey;
+    padding-bottom: 10px;
+}
+.div-element img {
+    width: 150px;
+    height: 150px;
+}
+
+.service-infos {
+    position: relative;
+    height: max-content;
+
+}
+
+.service-infos p {
+    margin-bottom: 65px;
+    margin-top: 0;
+}
+
+.service-infos button {
+    display: none;
+    width: auto;
+    border: none;
+    height: 40px;
+    border-radius: 20px;
+    padding: .3em .9em;
+
+}
+
+.service-infos:hover button {
+    display: block;
+    position: absolute;
+    bottom: 20px;
+    right: 20px;
+    background-color: rgba(4, 113, 238, 0.2);
+    transition: background-color 1s;
+
+}
+
+.parent {
+    width: 100vw;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.div-contenue {
+ display: flex;
+ flex-direction: column;
+ 
+}
+
