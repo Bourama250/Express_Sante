@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import axios from "axios";
+import { apiClient } from "../utils/api";
 
 const AddService = () => {
   const [service, setService] = useState({
@@ -37,7 +37,7 @@ const AddService = () => {
     e.preventDefault();
 
     try {
-      const response = await axios.post(
+      const response = await apiClient.post(
         "http://localhost:8081/express/service",
         service,
       );

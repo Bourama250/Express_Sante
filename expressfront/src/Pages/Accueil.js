@@ -3,20 +3,8 @@ import React from "react";
 import Headers from "../composants/Headers";
 import Footers from "../composants/Footers";
 
-import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
-import L from "leaflet";
-import "leaflet/dist/leaflet.css";
-
 import { useNavigate } from "react-router-dom";
-
-// Correction icône Leaflet
-delete L.Icon.Default.prototype._getIconUrl;
-L.Icon.Default.mergeOptions({
-  iconRetinaUrl:
-    "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png",
-  iconUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png",
-  shadowUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
-});
+import Map from "../composants/Map";
 
 const Accueil = () => {
   const navigate = useNavigate();
@@ -208,20 +196,7 @@ const Accueil = () => {
         </aside>
 
         <div className="overflow-hidden rounded-[1.5rem] border border-sky-100 bg-white p-2 shadow-[0_22px_44px_rgba(15,23,42,0.12)]">
-          <MapContainer
-            center={[12.6392, -8.0029]}
-            zoom={5}
-            className="h-[460px] w-full rounded-[1.2rem]"
-          >
-            <TileLayer
-              attribution="© OpenStreetMap"
-              url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-            />
-
-            <Marker position={[12.6392, -8.0029]}>
-              <Popup>Agence Mali</Popup>
-            </Marker>
-          </MapContainer>
+          <Map />
         </div>
       </section>
 

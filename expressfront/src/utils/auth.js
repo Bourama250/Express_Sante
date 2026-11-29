@@ -1,16 +1,16 @@
-import { jwtDecode } from "jwt-decode";
+const validRoles = new Set(["patient", "admin", "superviseur", "agent"]);
 
-export function getUserFromToken() {
-  const token = sessionStorage.getItem("token");
+export function normalizeRole(role) {
+  const normalized = String(role ?? "").trim().toLowerCase();
+  return validRoles.has(normalized) ? normalized : null;
+}
 
-  if (!token) {
-    return null;
-  }
-
-  try {
-    return jwtDecode(token);
-  } catch (error) {
-    console.error("Token invalide");
-    return null;
-  }
+export function roleHomePath(role) {
+  const paths = {
+    patient: "/patient",
+    admin: "/admin",
+    superviseur: "/sup",
+    agent: "/agentsante",
+  };
+  return paths[normalizeRole(role)] ?? "/";
 }

@@ -1,22 +1,15 @@
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "../auth/AuthContext";
+import { roleHomePath } from "../utils/auth";
 
 export default function OAuthSuccess() {
   const navigate = useNavigate();
+  const { user } = useAuth();
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-
-    const token = params.get("token");
-
-    if (token) {
-      localStorage.setItem("token", token);
-
-      navigate("/dashboard");
-    } else {
-      navigate("/login");
-    }
-  }, [navigate]);
+    navigate(user ? roleHomePath(user.role) : "/login", { replace: true });
+  }, [navigate, user]);
 
   return <h2>Connexion Google en cours...</h2>;
 }

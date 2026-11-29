@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
-import axios from "axios";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { useAuth } from "../auth/AuthContext";
+import { apiClient } from "../utils/api";
 
 const roleOptions = [
   { value: "patient", label: "Patient" },
@@ -11,6 +12,8 @@ const roleOptions = [
 
 const Ajoutpatient = ({ compact = false, onUserResolved = null }) => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const { user, loginFromResponse } = useAuth();
   const [searchParams] = useSearchParams();
   const userId = searchParams.get("userId");
   const isEditing = Boolean(userId);
@@ -28,6 +31,7 @@ const Ajoutpatient = ({ compact = false, onUserResolved = null }) => {
     position: "",
     password: "",
   });
+  const [formError, setFormError] = useState("");
 
   useEffect(() => {
     if (!isEditing) {
@@ -36,7 +40,7 @@ const Ajoutpatient = ({ compact = false, onUserResolved = null }) => {
 
     const loadUserProfile = async () => {
       try {
-        const response = await axios.get(
+        const response = await apiClient.get(
           `http://localhost:8081/express/user/${encodeURIComponent(userId)}`,
         );
 
@@ -44,7 +48,6 @@ const Ajoutpatient = ({ compact = false, onUserResolved = null }) => {
           setNewUser((prevUser) => ({
             ...prevUser,
             ...response.data,
-            password: "",
           }));
         }
       } catch (error) {
@@ -69,22 +72,25 @@ const Ajoutpatient = ({ compact = false, onUserResolved = null }) => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setFormError("");
 
     try {
       const payload = { ...newUser };
-
-      if (!payload.password) {
-        delete payload.password;
-      }
+      if (!payload.password) delete payload.password;
 
       const response = isEditing
-        ? await axios.patch(
+        ? await apiClient.patch(
             `http://localhost:8081/express/user/${encodeURIComponent(userId)}`,
             payload,
           )
-        : await axios.post("http://localhost:8081/express/user", payload);
+        : user?.role?.toLowerCase() === "admin"
+          ? await apiClient.post("http://localhost:8081/express/user", payload)
+          : await apiClient.post("/auth/register", payload);
 
       if (response.status === 200 || response.status === 201) {
+        if (!isEditing && user?.role?.toLowerCase() !== "admin") {
+          loginFromResponse(response.data);
+        }
         const resolvedUserId =
           response.data?.id ?? response.data?.userId ?? response.data?.user?.id;
 
@@ -93,10 +99,22 @@ const Ajoutpatient = ({ compact = false, onUserResolved = null }) => {
         }
 
         console.log(isEditing ? "User updated:" : "User created:", newUser);
-        navigate("/accueil");
+
+        if (!compact && typeof onUserResolved !== "function") {
+          navigate(
+            location.state?.from ??
+              (user?.role?.toLowerCase() === "admin" ? "/admin" : "/patient"),
+            { replace: true },
+          );
+        }
       }
     } catch (error) {
       console.log("Le Message d'erreur est :", error);
+      setFormError(
+        error.response?.data?.message ||
+          error.response?.data?.detail ||
+          "Impossible d’enregistrer l’utilisateur.",
+      );
     }
   };
 
@@ -141,6 +159,11 @@ const Ajoutpatient = ({ compact = false, onUserResolved = null }) => {
         </div>
 
         <form onSubmit={handleSubmit} className="grid gap-4 md:grid-cols-2">
+          {formError && (
+            <p role="alert" className="md:col-span-2 text-sm text-red-700">
+              {formError}
+            </p>
+          )}
           <label className="block text-sm font-medium text-slate-700">
             Prénom
             <input
@@ -152,6 +175,22 @@ const Ajoutpatient = ({ compact = false, onUserResolved = null }) => {
               className="mt-2 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-cyan-400 focus:ring-2 focus:ring-cyan-100"
             />
           </label>
+
+          {!isEditing && (
+            <label className="block text-sm font-medium text-slate-700">
+              Mot de passe (10 caractères minimum)
+              <input
+                required
+                minLength={10}
+                type="password"
+                name="password"
+                autoComplete="new-password"
+                value={newUser.password}
+                onChange={handleChange}
+                className="mt-2 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3"
+              />
+            </label>
+          )}
 
           <label className="block text-sm font-medium text-slate-700">
             Nom
@@ -177,18 +216,7 @@ const Ajoutpatient = ({ compact = false, onUserResolved = null }) => {
             />
           </label>
 
-          <label className="block text-sm font-medium text-slate-700">
-            Mot de passe
-            <input
-              type="password"
-              name="password"
-              value={newUser.password}
-              onChange={handleChange}
-              placeholder="Password"
-              className="mt-2 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-cyan-400 focus:ring-2 focus:ring-cyan-100"
-            />
-          </label>
-
+          {user?.role?.toLowerCase() === "admin" && (
           <label className="block text-sm font-medium text-slate-700">
             Rôle
             <select
@@ -205,6 +233,7 @@ const Ajoutpatient = ({ compact = false, onUserResolved = null }) => {
               ))}
             </select>
           </label>
+          )}
 
           <label className="block text-sm font-medium text-slate-700">
             Age
@@ -286,7 +315,7 @@ const Ajoutpatient = ({ compact = false, onUserResolved = null }) => {
           >
             {isEditing
               ? "Enregistrer les modifications"
-              : "Enregistrer l’utilisateur"}
+              : "Créer le compte"}
           </button>
         </form>
       </div>

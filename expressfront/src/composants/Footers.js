@@ -21,24 +21,27 @@ export default function Footers() {
               RÉSEAUX SOCIAUX
             </h4>
             <div className="flex gap-3">
-              <a
-                href="#"
+              <button
+                type="button"
+                aria-label="Instagram"
                 className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-lg transition hover:bg-sky-400 hover:text-slate-950"
               >
                 📷
-              </a>
-              <a
-                href="#"
+              </button>
+              <button
+                type="button"
+                aria-label="Facebook"
                 className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-lg transition hover:bg-sky-400 hover:text-slate-950"
               >
                 f
-              </a>
-              <a
-                href="#"
+              </button>
+              <button
+                type="button"
+                aria-label="YouTube"
                 className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-lg transition hover:bg-sky-400 hover:text-slate-950"
               >
                 ▶
-              </a>
+              </button>
             </div>
           </div>
 

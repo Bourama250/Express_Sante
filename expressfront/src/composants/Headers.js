@@ -1,12 +1,15 @@
 import React from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { useAuth } from "../auth/AuthContext";
+import { roleHomePath } from "../utils/auth";
 
 const Headers = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const { user, logout } = useAuth();
 
   const navItems = [
-    { label: "Accueil", path: "/acceiul", action: () => navigate("/acceiul") },
+    { label: "Accueil", path: "/", action: () => navigate("/") },
     {
       label: "Services",
       path: "/services",
@@ -23,7 +26,7 @@ const Headers = () => {
       <nav className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
         <button
           type="button"
-          onClick={() => navigate("/acceiul")}
+          onClick={() => navigate("/")}
           className="flex items-center gap-3 rounded-full px-2 py-1 text-white transition hover:bg-white/5"
         >
           <img
@@ -83,7 +86,7 @@ const Headers = () => {
 
           <button
             type="button"
-            onClick={() => navigate("/login")}
+            onClick={() => navigate(user ? roleHomePath(user.role) : "/login")}
             className="flex items-center gap-2 rounded-full bg-white/10 px-3 py-2 text-sm font-semibold text-white transition hover:bg-sky-400 hover:text-slate-950"
           >
             <img
@@ -91,8 +94,20 @@ const Headers = () => {
               alt="Profil"
               className="h-8 w-8 rounded-full object-cover"
             />
-            <span className="hidden sm:inline">Se connecter</span>
+            <span className="hidden sm:inline">{user ? "Mon espace" : "Connexion"}</span>
           </button>
+          {user && (
+            <button
+              type="button"
+              onClick={async () => {
+                await logout();
+                navigate("/", { replace: true });
+              }}
+              className="rounded-full px-3 py-2 text-sm font-semibold text-slate-300 hover:bg-white/5 hover:text-white"
+            >
+              Déconnexion
+            </button>
+          )}
         </div>
       </nav>
 

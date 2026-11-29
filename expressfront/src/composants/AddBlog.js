@@ -1,22 +1,21 @@
 import React, { useState } from "react";
+import { apiFetch } from "../utils/api";
 
 const AddBlog = () => {
   const [titre, setTitre] = useState("");
   const [description, setDescription] = useState("");
   const Ajouter = async (e) => {
-    fetch("http://localhost:8081/express/blog", {
+    e.preventDefault();
+    const response = await apiFetch("http://localhost:8081/express/blog", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
       body: JSON.stringify({
-        title: "Mon article",
-        content: "Contenu de test",
+        titre,
+        description,
       }),
     })
-      .then((res) => res.text())
-      .then((data) => console.log(data))
-      .catch((err) => console.error(err));
+    if (!response.ok) {
+      console.error("Erreur lors de la création de l’article :", response.status);
+    }
   };
 
   return (

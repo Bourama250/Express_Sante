@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import axios from "axios";
+
+import { apiFetch } from "../utils/api";
 
 import Headers from "./Headers";
 import Footers from "./Footers";
@@ -10,20 +11,33 @@ const Services = () => {
   const navigate = useNavigate();
   const [services, setServices] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   const handleBookService = (service) => {
-    navigate("/calendar", { state: { service } });
+    navigate(`/reserver?serviceId=${encodeURIComponent(service.id)}`, {
+      state: { service },
+    });
   };
 
   useEffect(() => {
     const fetchServices = async () => {
       try {
-        const response = await axios.get(
-          "http://localhost:8081/express/service",
+        const response = await apiFetch(
+          "http://localhost:8081/express/services",
         );
-        setServices(response.data);
+
+        if (!response.ok) {
+          throw new Error(`Erreur de chargement (${response.status})`);
+        }
+
+        const data = await response.json();
+        setServices(Array.isArray(data) ? data : []);
       } catch (error) {
         console.error("Error fetching services:", error);
+        setError(
+          error.message ||
+            "Impossible de charger les services. Vérifiez que le serveur est démarré.",
+        );
       } finally {
         setLoading(false);
       }
@@ -101,6 +115,10 @@ const Services = () => {
                 <div className="mt-5 h-10 rounded-lg bg-slate-200" />
               </div>
             ))
+          ) : error ? (
+            <div className="rounded-[1.5rem] bg-red-50 p-6 text-red-700 shadow-[0_18px_40px_rgba(15,23,42,0.08)] ring-1 ring-red-200 md:col-span-2 xl:col-span-3">
+              {error}
+            </div>
           ) : services.length === 0 ? (
             <div className="rounded-[1.5rem] bg-white p-6 text-slate-600 shadow-[0_18px_40px_rgba(15,23,42,0.08)] ring-1 ring-slate-200 md:col-span-2 xl:col-span-3">
               No services found.

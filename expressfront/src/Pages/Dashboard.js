@@ -1,768 +1,17 @@
 import { useEffect, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
-import MapSection from "../composants/MapSection";
-import { getUserFromToken } from "../utils/auth";
+import { useNavigate } from "react-router-dom";
+import AdminEntityDialog from "../composants/AdminEntityDialog";
+import PatientBookingsPanel from "../composants/PatientBookingsPanel";
+import { useAuth } from "../auth/AuthContext";
 import { apiFetch } from "../utils/api";
-
-const roleLabels = {
-  admin: "Admin",
-  patient: "Patient",
-  superviseur: "Superviseur",
-  agent: "Agent",
-};
-
-const roleRoutes = {
-  admin: "/admin",
-  patient: "/patient",
-  superviseur: "/sup",
-  agent: "/agentsante",
-};
-
-function DashboardShell({
-  role,
-  title,
-  accent,
-  cards,
-  users,
-  onEditUser,
-  onDeleteUser,
-  loadingUsers,
-  usersError,
-  searchQuery,
-  onSearchQueryChange,
-  sortOrder,
-  onSortOrderChange,
-  services,
-  onEditService,
-  onDeleteService,
-  loadingServices,
-  servicesError,
-  serviceSearchQuery,
-  onServiceSearchQueryChange,
-  serviceSortOrder,
-  onServiceSortOrderChange,
-  currentUser,
-  currentUserLoading,
-  currentUserError,
-  onEditCurrentUser,
-  missions,
-  onEditMission,
-  onDeleteMission,
-  loadingMissions,
-  missionsError,
-  reservations,
-  onEditReservation,
-  onDeleteReservation,
-  loadingReservations,
-  reservationsError,
-  paiements,
-  onEditPaiement,
-  onDeletePaiement,
-  loadingPaiements,
-  paiementsError,
-  rapports,
-  onEditRapport,
-  onDeleteRapport,
-  loadingRapports,
-  rapportsError,
-}) {
-  return (
-    <div className="min-h-screen bg-slate-100 px-4 py-8 text-slate-900 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-7xl rounded-[28px] border border-slate-200 bg-white/90 p-5 shadow-[0_20px_60px_-30px_rgba(15,23,42,0.35)] backdrop-blur sm:p-8">
-        <div className="mb-8 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div>
-            <span className="mb-3 inline-flex rounded-full bg-cyan-50 px-3 py-1 text-xs font-semibold uppercase tracking-[0.22em] text-cyan-700">
-              {roleLabels[role]}
-            </span>
-            <h1 className="text-3xl font-bold text-slate-900 sm:text-4xl">
-              {title}
-            </h1>
-          </div>
-
-          <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">
-            Accès autorisé :{" "}
-            <span className="font-semibold text-slate-900">
-              {roleLabels[role]}
-            </span>
-          </div>
-        </div>
-
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-          {cards.map((card) => (
-            <div
-              key={card.title}
-              className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm"
-            >
-              <div className="mb-4 flex items-center justify-between">
-                <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
-                  {card.title}
-                </h2>
-                <span
-                  className={`rounded-full px-2.5 py-1 text-xs font-semibold ${accent}`}
-                >
-                  {card.badge}
-                </span>
-              </div>
-              <p className="text-sm leading-6 text-slate-600">{card.text}</p>
-            </div>
-          ))}
-        </div>
-
-        <section className="mt-8 rounded-3xl border border-slate-200 bg-slate-50 p-5 shadow-sm">
-          <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h2 className="text-xl font-semibold text-slate-900">
-                Mes informations
-              </h2>
-              <p className="text-sm text-slate-600">
-                Consultez et modifiez votre profil personnel.
-              </p>
-            </div>
-            {currentUser && (
-              <button
-                type="button"
-                onClick={() => onEditCurrentUser(currentUser)}
-                className="rounded-2xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700"
-              >
-                Modifier mon profil
-              </button>
-            )}
-          </div>
-
-          {currentUserLoading ? (
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 text-sm text-slate-600">
-              Chargement de votre profil...
-            </div>
-          ) : currentUserError ? (
-            <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-              Erreur : {currentUserError}
-            </div>
-          ) : currentUser ? (
-            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-              <div className="rounded-2xl border border-slate-200 bg-white p-4">
-                <div className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
-                  Prénom
-                </div>
-                <div className="mt-2 text-sm font-semibold text-slate-900">
-                  {currentUser.prenom ?? currentUser.firstName ?? "-"}
-                </div>
-              </div>
-              <div className="rounded-2xl border border-slate-200 bg-white p-4">
-                <div className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
-                  Nom
-                </div>
-                <div className="mt-2 text-sm font-semibold text-slate-900">
-                  {currentUser.nom ?? currentUser.lastName ?? "-"}
-                </div>
-              </div>
-              <div className="rounded-2xl border border-slate-200 bg-white p-4">
-                <div className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
-                  Email
-                </div>
-                <div className="mt-2 text-sm font-semibold text-slate-900">
-                  {currentUser.email ?? "-"}
-                </div>
-              </div>
-              <div className="rounded-2xl border border-slate-200 bg-white p-4">
-                <div className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
-                  Rôle
-                </div>
-                <div className="mt-2 text-sm font-semibold text-slate-900">
-                  {roleLabels[currentUser.role] ?? currentUser.role ?? "-"}
-                </div>
-              </div>
-            </div>
-          ) : (
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 text-sm text-slate-600">
-              Profil introuvable pour votre compte.
-            </div>
-          )}
-        </section>
-
-        {/* Only render the admin data lists for admin role */}
-        {role === "admin" && (
-          <>
-            <section className="mt-10 rounded-3xl border border-slate-200 bg-slate-50 p-5 shadow-sm">
-              <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <h2 className="text-xl font-semibold text-slate-900">
-                    Liste des utilisateurs
-                  </h2>
-                  <p className="text-sm text-slate-600">
-                    Consultez et modifiez les informations des utilisateurs.
-                  </p>
-                </div>
-
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                  <label className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 shadow-sm">
-                    <span className="text-slate-500">Recherche</span>
-                    <input
-                      type="search"
-                      value={searchQuery}
-                      onChange={(event) =>
-                        onSearchQueryChange(event.target.value)
-                      }
-                      placeholder="Nom, prénom"
-                      className="w-48 bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400"
-                    />
-                  </label>
-
-                  <label className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 shadow-sm">
-                    <span className="text-slate-500">Trier par rôle</span>
-                    <select
-                      value={sortOrder}
-                      onChange={(event) =>
-                        onSortOrderChange(event.target.value)
-                      }
-                      className="bg-transparent text-sm text-slate-900 outline-none"
-                    >
-                      <option value="none">Aucun</option>
-                      <option value="asc">A → Z</option>
-                      <option value="desc">Z → A</option>
-                    </select>
-                  </label>
-                </div>
-
-                {loadingUsers && (
-                  <span className="rounded-full bg-slate-100 px-3 py-1 text-sm text-slate-600">
-                    Chargement en cours...
-                  </span>
-                )}
-              </div>
-
-              {usersError ? (
-                <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-                  Erreur : {usersError}
-                </div>
-              ) : users.length === 0 && !loadingUsers ? (
-                <div className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-600">
-                  Aucun utilisateur disponible pour le moment.
-                </div>
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="min-w-full divide-y divide-slate-200 text-sm">
-                    <thead className="bg-slate-100 text-left text-slate-600">
-                      <tr>
-                        <th className="px-4 py-3 font-medium">Prénom</th>
-                        <th className="px-4 py-3 font-medium">Nom</th>
-                        <th className="px-4 py-3 font-medium">Email</th>
-                        <th className="px-4 py-3 font-medium">Rôle</th>
-                        <th className="px-4 py-3 font-medium">Action</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-200 bg-white">
-                      {users.map((user) => (
-                        <tr
-                          key={
-                            user.id || user._id || `${user.email}-${user.role}`
-                          }
-                        >
-                          <td className="whitespace-nowrap px-4 py-4 text-slate-900">
-                            {user.prenom ?? user.firstName ?? "-"}
-                          </td>
-                          <td className="whitespace-nowrap px-4 py-4 text-slate-900">
-                            {user.nom ?? user.lastName ?? "-"}
-                          </td>
-                          <td className="whitespace-nowrap px-4 py-4 text-slate-600">
-                            {user.email ?? "-"}
-                          </td>
-                          <td className="whitespace-nowrap px-4 py-4 text-slate-600">
-                            {roleLabels[user.role] ?? user.role ?? "-"}
-                          </td>
-                          <td className="flex gap-2 whitespace-nowrap px-4 py-4">
-                            <button
-                              type="button"
-                              title="Modifier"
-                              aria-label="Modifier"
-                              onClick={() => onEditUser(user)}
-                              className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-blue-600 text-white transition hover:bg-blue-700"
-                            >
-                              <span aria-hidden="true">✏️</span>
-                            </button>
-                            <button
-                              type="button"
-                              title="Supprimer"
-                              aria-label="Supprimer"
-                              onClick={() => onDeleteUser(user)}
-                              className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-red-600 text-white transition hover:bg-red-700"
-                            >
-                              <span aria-hidden="true">🗑️</span>
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </section>
-
-            <section className="mt-10 rounded-3xl border border-slate-200 bg-slate-50 p-5 shadow-sm">
-              <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <h2 className="text-xl font-semibold text-slate-900">
-                    Liste des services
-                  </h2>
-                  <p className="text-sm text-slate-600">
-                    Consultez et gérez les prestations disponibles.
-                  </p>
-                </div>
-
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                  <label className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 shadow-sm">
-                    <span className="text-slate-500">Recherche</span>
-                    <input
-                      type="search"
-                      value={serviceSearchQuery}
-                      onChange={(event) =>
-                        onServiceSearchQueryChange(event.target.value)
-                      }
-                      placeholder="Nom du service"
-                      className="w-48 bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400"
-                    />
-                  </label>
-
-                  <label className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 shadow-sm">
-                    <span className="text-slate-500">Trier par nom</span>
-                    <select
-                      value={serviceSortOrder}
-                      onChange={(event) =>
-                        onServiceSortOrderChange(event.target.value)
-                      }
-                      className="bg-transparent text-sm text-slate-900 outline-none"
-                    >
-                      <option value="none">Aucun</option>
-                      <option value="asc">A → Z</option>
-                      <option value="desc">Z → A</option>
-                    </select>
-                  </label>
-                </div>
-
-                {loadingServices && (
-                  <span className="rounded-full bg-slate-100 px-3 py-1 text-sm text-slate-600">
-                    Chargement en cours...
-                  </span>
-                )}
-              </div>
-
-              {servicesError ? (
-                <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-                  Erreur : {servicesError}
-                </div>
-              ) : services.length === 0 && !loadingServices ? (
-                <div className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-600">
-                  Aucun service disponible pour le moment.
-                </div>
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="min-w-full divide-y divide-slate-200 text-sm">
-                    <thead className="bg-slate-100 text-left text-slate-600">
-                      <tr>
-                        <th className="px-4 py-3 font-medium">Nom</th>
-                        <th className="px-4 py-3 font-medium">Prix</th>
-                        <th className="px-4 py-3 font-medium">Description</th>
-                        <th className="px-4 py-3 font-medium">Action</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-200 bg-white">
-                      {services.map((service) => (
-                        <tr
-                          key={
-                            service.id ||
-                            service._id ||
-                            service.serviceId ||
-                            `${service.nom}-${service.prix}`
-                          }
-                        >
-                          <td className="whitespace-nowrap px-4 py-4 text-slate-900">
-                            {service.nom ?? service.Nom ?? "-"}
-                          </td>
-                          <td className="whitespace-nowrap px-4 py-4 text-slate-600">
-                            {service.prix ?? "-"}
-                          </td>
-                          <td className="max-w-md px-4 py-4 text-slate-600">
-                            {service.description ?? "-"}
-                          </td>
-                          <td className="flex gap-2 whitespace-nowrap px-4 py-4">
-                            <button
-                              type="button"
-                              title="Modifier"
-                              aria-label="Modifier"
-                              onClick={() => onEditService(service)}
-                              className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-blue-600 text-white transition hover:bg-blue-700"
-                            >
-                              <span aria-hidden="true">✏️</span>
-                            </button>
-                            <button
-                              type="button"
-                              title="Supprimer"
-                              aria-label="Supprimer"
-                              onClick={() => onDeleteService(service)}
-                              className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-red-600 text-white transition hover:bg-red-700"
-                            >
-                              <span aria-hidden="true">🗑️</span>
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </section>
-
-            <section className="mt-10 rounded-3xl border border-slate-200 bg-slate-50 p-5 shadow-sm">
-              <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <h2 className="text-xl font-semibold text-slate-900">
-                    Liste des missions
-                  </h2>
-                  <p className="text-sm text-slate-600">
-                    Consultez et gérez les missions enregistrées.
-                  </p>
-                </div>
-                {loadingMissions && (
-                  <span className="rounded-full bg-slate-100 px-3 py-1 text-sm text-slate-600">
-                    Chargement en cours...
-                  </span>
-                )}
-              </div>
-
-              {missionsError ? (
-                <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-                  Erreur : {missionsError}
-                </div>
-              ) : missions.length === 0 && !loadingMissions ? (
-                <div className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-600">
-                  Aucune mission disponible pour le moment.
-                </div>
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="min-w-full divide-y divide-slate-200 text-sm">
-                    <thead className="bg-slate-100 text-left text-slate-600">
-                      <tr>
-                        <th className="px-4 py-3 font-medium">Nom</th>
-                        <th className="px-4 py-3 font-medium">Description</th>
-                        <th className="px-4 py-3 font-medium">Action</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-200 bg-white">
-                      {missions.map((mission) => (
-                        <tr
-                          key={
-                            mission.id ??
-                            mission._id ??
-                            mission.missionId ??
-                            `${mission.nom ?? mission.title ?? "mission"}-${mission.description ?? ""}`
-                          }
-                        >
-                          <td className="whitespace-nowrap px-4 py-4 text-slate-900">
-                            {mission.nom ??
-                              mission.title ??
-                              mission.name ??
-                              "-"}
-                          </td>
-                          <td className="max-w-md px-4 py-4 text-slate-600">
-                            {mission.description ?? mission.details ?? "-"}
-                          </td>
-                          <td className="flex gap-2 whitespace-nowrap px-4 py-4">
-                            <button
-                              type="button"
-                              title="Modifier"
-                              aria-label="Modifier"
-                              onClick={() => onEditMission(mission)}
-                              className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-blue-600 text-white transition hover:bg-blue-700"
-                            >
-                              <span aria-hidden="true">✏️</span>
-                            </button>
-                            <button
-                              type="button"
-                              title="Supprimer"
-                              aria-label="Supprimer"
-                              onClick={() => onDeleteMission(mission)}
-                              className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-red-600 text-white transition hover:bg-red-700"
-                            >
-                              <span aria-hidden="true">🗑️</span>
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </section>
-
-            <section className="mt-10 rounded-3xl border border-slate-200 bg-slate-50 p-5 shadow-sm">
-              <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <h2 className="text-xl font-semibold text-slate-900">
-                    Liste des réservations
-                  </h2>
-                  <p className="text-sm text-slate-600">
-                    Consultez et gérez les réservations enregistrées.
-                  </p>
-                </div>
-                {loadingReservations && (
-                  <span className="rounded-full bg-slate-100 px-3 py-1 text-sm text-slate-600">
-                    Chargement en cours...
-                  </span>
-                )}
-              </div>
-
-              {reservationsError ? (
-                <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-                  Erreur : {reservationsError}
-                </div>
-              ) : reservations.length === 0 && !loadingReservations ? (
-                <div className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-600">
-                  Aucune réservation disponible pour le moment.
-                </div>
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="min-w-full divide-y divide-slate-200 text-sm">
-                    <thead className="bg-slate-100 text-left text-slate-600">
-                      <tr>
-                        <th className="px-4 py-3 font-medium">Client</th>
-                        <th className="px-4 py-3 font-medium">Date</th>
-                        <th className="px-4 py-3 font-medium">Statut</th>
-                        <th className="px-4 py-3 font-medium">Action</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-200 bg-white">
-                      {reservations.map((reservation) => (
-                        <tr
-                          key={
-                            reservation.id ??
-                            reservation._id ??
-                            reservation.reservationId ??
-                            `${reservation.client ?? reservation.nom ?? "reservation"}-${reservation.date ?? ""}`
-                          }
-                        >
-                          <td className="whitespace-nowrap px-4 py-4 text-slate-900">
-                            {reservation.client ??
-                              reservation.nom ??
-                              reservation.patient ??
-                              "-"}
-                          </td>
-                          <td className="whitespace-nowrap px-4 py-4 text-slate-600">
-                            {reservation.date ?? reservation.createdAt ?? "-"}
-                          </td>
-                          <td className="whitespace-nowrap px-4 py-4 text-slate-600">
-                            {reservation.statut ?? reservation.status ?? "-"}
-                          </td>
-                          <td className="flex gap-2 whitespace-nowrap px-4 py-4">
-                            <button
-                              type="button"
-                              title="Modifier"
-                              aria-label="Modifier"
-                              onClick={() => onEditReservation(reservation)}
-                              className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-blue-600 text-white transition hover:bg-blue-700"
-                            >
-                              <span aria-hidden="true">✏️</span>
-                            </button>
-                            <button
-                              type="button"
-                              title="Supprimer"
-                              aria-label="Supprimer"
-                              onClick={() => onDeleteReservation(reservation)}
-                              className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-red-600 text-white transition hover:bg-red-700"
-                            >
-                              <span aria-hidden="true">🗑️</span>
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </section>
-
-            <section className="mt-10 rounded-3xl border border-slate-200 bg-slate-50 p-5 shadow-sm">
-              <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <h2 className="text-xl font-semibold text-slate-900">
-                    Liste des paiements
-                  </h2>
-                  <p className="text-sm text-slate-600">
-                    Consultez et gérez les paiements effectués.
-                  </p>
-                </div>
-                {loadingPaiements && (
-                  <span className="rounded-full bg-slate-100 px-3 py-1 text-sm text-slate-600">
-                    Chargement en cours...
-                  </span>
-                )}
-              </div>
-
-              {paiementsError ? (
-                <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-                  Erreur : {paiementsError}
-                </div>
-              ) : paiements.length === 0 && !loadingPaiements ? (
-                <div className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-600">
-                  Aucun paiement disponible pour le moment.
-                </div>
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="min-w-full divide-y divide-slate-200 text-sm">
-                    <thead className="bg-slate-100 text-left text-slate-600">
-                      <tr>
-                        <th className="px-4 py-3 font-medium">Montant</th>
-                        <th className="px-4 py-3 font-medium">Mode</th>
-                        <th className="px-4 py-3 font-medium">Statut</th>
-                        <th className="px-4 py-3 font-medium">Action</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-200 bg-white">
-                      {paiements.map((paiement) => (
-                        <tr
-                          key={
-                            paiement.id ??
-                            paiement._id ??
-                            paiement.paiementId ??
-                            `${paiement.montant ?? paiement.amount ?? "paiement"}-${paiement.mode ?? ""}`
-                          }
-                        >
-                          <td className="whitespace-nowrap px-4 py-4 text-slate-900">
-                            {paiement.montant ?? paiement.amount ?? "-"}
-                          </td>
-                          <td className="whitespace-nowrap px-4 py-4 text-slate-600">
-                            {paiement.mode ?? paiement.method ?? "-"}
-                          </td>
-                          <td className="whitespace-nowrap px-4 py-4 text-slate-600">
-                            {paiement.statut ?? paiement.status ?? "-"}
-                          </td>
-                          <td className="flex gap-2 whitespace-nowrap px-4 py-4">
-                            <button
-                              type="button"
-                              title="Modifier"
-                              aria-label="Modifier"
-                              onClick={() => onEditPaiement(paiement)}
-                              className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-blue-600 text-white transition hover:bg-blue-700"
-                            >
-                              <span aria-hidden="true">✏️</span>
-                            </button>
-                            <button
-                              type="button"
-                              title="Supprimer"
-                              aria-label="Supprimer"
-                              onClick={() => onDeletePaiement(paiement)}
-                              className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-red-600 text-white transition hover:bg-red-700"
-                            >
-                              <span aria-hidden="true">🗑️</span>
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </section>
-
-            <section className="mt-10 rounded-3xl border border-slate-200 bg-slate-50 p-5 shadow-sm">
-              <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <h2 className="text-xl font-semibold text-slate-900">
-                    Liste des rapports
-                  </h2>
-                  <p className="text-sm text-slate-600">
-                    Consultez et gérez les rapports disponibles.
-                  </p>
-                </div>
-                {loadingRapports && (
-                  <span className="rounded-full bg-slate-100 px-3 py-1 text-sm text-slate-600">
-                    Chargement en cours...
-                  </span>
-                )}
-              </div>
-
-              {rapportsError ? (
-                <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-                  Erreur : {rapportsError}
-                </div>
-              ) : rapports.length === 0 && !loadingRapports ? (
-                <div className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-600">
-                  Aucun rapport disponible pour le moment.
-                </div>
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="min-w-full divide-y divide-slate-200 text-sm">
-                    <thead className="bg-slate-100 text-left text-slate-600">
-                      <tr>
-                        <th className="px-4 py-3 font-medium">Titre</th>
-                        <th className="px-4 py-3 font-medium">Description</th>
-                        <th className="px-4 py-3 font-medium">Action</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-200 bg-white">
-                      {rapports.map((rapport) => (
-                        <tr
-                          key={
-                            rapport.id ??
-                            rapport._id ??
-                            rapport.rapportId ??
-                            `${rapport.titre ?? rapport.title ?? "rapport"}-${rapport.description ?? ""}`
-                          }
-                        >
-                          <td className="whitespace-nowrap px-4 py-4 text-slate-900">
-                            {rapport.titre ??
-                              rapport.title ??
-                              rapport.nom ??
-                              "-"}
-                          </td>
-                          <td className="max-w-md px-4 py-4 text-slate-600">
-                            {rapport.description ?? rapport.details ?? "-"}
-                          </td>
-                          <td className="flex gap-2 whitespace-nowrap px-4 py-4">
-                            <button
-                              type="button"
-                              title="Modifier"
-                              aria-label="Modifier"
-                              onClick={() => onEditRapport(rapport)}
-                              className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-blue-600 text-white transition hover:bg-blue-700"
-                            >
-                              <span aria-hidden="true">✏️</span>
-                            </button>
-                            <button
-                              type="button"
-                              title="Supprimer"
-                              aria-label="Supprimer"
-                              onClick={() => onDeleteRapport(rapport)}
-                              className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-red-600 text-white transition hover:bg-red-700"
-                            >
-                              <span aria-hidden="true">🗑️</span>
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </section>
-          </>
-        )}
-
-        <div className="mt-6">
-          <MapSection />
-        </div>
-      </div>
-    </div>
-  );
-}
+import AdminDashboard from "./dashboard/AdminDashboard";
+import DashboardShell from "./dashboard/DashboardShell";
 
 export default function Dashboard() {
-  const { pathname } = useLocation();
   const navigate = useNavigate();
+  const { user } = useAuth();
 
-  const currentUser = getUserFromToken();
-
-  const role = currentUser?.role?.toLowerCase() ?? "patient";
-  console.log("JWT USER:", currentUser);
-  console.log("CURRENT ROLE:", role);
+  const role = user?.role?.toLowerCase() ?? "patient";
   const panelByRole = {
     admin: {
       title: "Tableau de bord Administrateur",
@@ -893,6 +142,11 @@ export default function Dashboard() {
   const [loadingMissions, setLoadingMissions] = useState(false);
   const [missionsError, setMissionsError] = useState(null);
 
+  const [blogs, setBlogs] = useState([]);
+  const [loadingBlogs, setLoadingBlogs] = useState(false);
+  const [blogsError, setBlogsError] = useState(null);
+  const [activeDialog, setActiveDialog] = useState(null);
+
   const [reservations, setReservations] = useState([]);
   const [loadingReservations, setLoadingReservations] = useState(false);
   const [reservationsError, setReservationsError] = useState(null);
@@ -960,21 +214,6 @@ export default function Dashboard() {
         const normalizedUsers = Array.isArray(data) ? data : [];
         setUsers(normalizedUsers);
 
-        const savedEmail =
-          sessionStorage.getItem("loggedInEmail")?.toLowerCase() ?? "";
-
-        if (savedEmail) {
-          const matchedUser = normalizedUsers.find((user) => {
-            const userEmail = (user.email ?? "").toLowerCase();
-            return userEmail === savedEmail;
-          });
-
-          if (matchedUser) {
-            setCurrentUserProfile(matchedUser);
-          } else {
-            setCurrentUserProfile(null);
-          }
-        }
       } catch (error) {
         setUsersError(
           error.message || "Impossible de charger les utilisateurs.",
@@ -985,10 +224,7 @@ export default function Dashboard() {
     };
 
     const fetchCurrentUserProfile = async () => {
-      const savedEmail =
-        sessionStorage.getItem("loggedInEmail")?.toLowerCase() ?? "";
-
-      if (!savedEmail) {
+      if (!user?.id) {
         setCurrentUserError("Utilisateur non identifié.");
         return;
       }
@@ -997,20 +233,15 @@ export default function Dashboard() {
       setCurrentUserError(null);
 
       try {
-        const response = await apiFetch("http://localhost:8081/express/users");
+        const response = await apiFetch(
+          `http://localhost:8081/express/user/${encodeURIComponent(user.id)}`,
+        );
 
         if (!response.ok) {
           throw new Error(`Erreur de chargement (${response.status})`);
         }
 
-        const data = await response.json();
-        const normalizedUsers = Array.isArray(data) ? data : [];
-        const matchedUser = normalizedUsers.find((user) => {
-          const userEmail = (user.email ?? "").toLowerCase();
-          return userEmail === savedEmail;
-        });
-
-        setCurrentUserProfile(matchedUser ?? null);
+        setCurrentUserProfile(await response.json());
       } catch (error) {
         setCurrentUserError(
           error.message || "Impossible de charger votre profil.",
@@ -1065,6 +296,21 @@ export default function Dashboard() {
         );
       } finally {
         setLoadingMissions(false);
+      }
+    };
+
+    const fetchBlogs = async () => {
+      setLoadingBlogs(true);
+      setBlogsError(null);
+      try {
+        const response = await apiFetch("http://localhost:8081/express/blog");
+        if (!response.ok) throw new Error(`Erreur de chargement (${response.status})`);
+        const data = await response.json();
+        setBlogs(Array.isArray(data) ? data : []);
+      } catch (error) {
+        setBlogsError(error.message || "Impossible de charger les articles.");
+      } finally {
+        setLoadingBlogs(false);
       }
     };
 
@@ -1140,17 +386,18 @@ export default function Dashboard() {
       }
     };
 
-    fetchUsers();
+    if (role === "admin") fetchUsers();
     fetchCurrentUserProfile();
 
     if (role === "admin") {
       fetchServices();
       fetchMissions();
+      fetchBlogs();
       fetchReservations();
       fetchPaiements();
       fetchRapports();
     }
-  }, [role]);
+  }, [role, user?.id]);
 
   const getUserId = (user) => user.id ?? user._id ?? user.userId ?? null;
   const getServiceId = (service) =>
@@ -1171,7 +418,7 @@ export default function Dashboard() {
       return;
     }
 
-    navigate(`/add?userId=${encodeURIComponent(userId)}`);
+    setActiveDialog({ type: "user", item: user });
   };
 
   const handleEditCurrentUser = (user) => {
@@ -1227,7 +474,7 @@ export default function Dashboard() {
       return;
     }
 
-    navigate(`/addservice?serviceId=${encodeURIComponent(serviceId)}`);
+    setActiveDialog({ type: "service", item: service });
   };
 
   const handleDeleteService = async (service) => {
@@ -1275,7 +522,7 @@ export default function Dashboard() {
       return;
     }
 
-    navigate(`/addmission?missionId=${encodeURIComponent(missionId)}`);
+    setActiveDialog({ type: "mission", item: mission });
   };
 
   const handleDeleteMission = async (mission) => {
@@ -1314,6 +561,46 @@ export default function Dashboard() {
       console.error("Erreur lors de la suppression de la mission :", error);
       setMissionsError(error.message || "Impossible de supprimer la mission.");
     }
+  };
+
+  const handleEditBlog = (blog) => {
+    setActiveDialog({ type: "blog", item: blog });
+  };
+
+  const handleDeleteBlog = async (blog) => {
+    if (!blog.id) return;
+    if (!window.confirm(`Confirmer la suppression de l’article « ${blog.titre ?? ""} » ?`)) {
+      return;
+    }
+    try {
+      const response = await apiFetch(
+        `http://localhost:8081/express/blog/${encodeURIComponent(blog.id)}`,
+        { method: "DELETE" },
+      );
+      if (!response.ok) {
+        const details = await response.json().catch(() => null);
+        throw new Error(details?.message || `Erreur de suppression (${response.status})`);
+      }
+      setBlogs((existing) => existing.filter((entry) => entry.id !== blog.id));
+    } catch (error) {
+      setBlogsError(error.message || "Impossible de supprimer l’article.");
+    }
+  };
+
+  const handleEntitySaved = (savedEntity, isEditing) => {
+    const updateCollection = (setter, getId) => {
+      setter((existing) =>
+        isEditing
+          ? existing.map((entry) =>
+              getId(entry) === getId(savedEntity) ? savedEntity : entry,
+            )
+          : [savedEntity, ...existing],
+      );
+    };
+    if (activeDialog?.type === "user") updateCollection(setUsers, getUserId);
+    if (activeDialog?.type === "service") updateCollection(setServices, getServiceId);
+    if (activeDialog?.type === "mission") updateCollection(setMissions, getMissionId);
+    if (activeDialog?.type === "blog") updateCollection(setBlogs, (blog) => blog.id);
   };
 
   const handleEditReservation = (reservation) => {
@@ -1472,53 +759,75 @@ export default function Dashboard() {
   };
 
   return (
-    <DashboardShell
-      role={role}
-      title={activePanel.title}
-      accent={activePanel.accent}
-      cards={activePanel.cards}
-      users={role === "admin" ? filteredUsers : []}
-      onEditUser={handleEditUser}
-      onDeleteUser={handleDeleteUser}
-      loadingUsers={loadingUsers}
-      usersError={usersError}
-      searchQuery={searchQuery}
-      onSearchQueryChange={setSearchQuery}
-      sortOrder={sortOrder}
-      onSortOrderChange={setSortOrder}
-      currentUser={currentUserProfile}
-      currentUserLoading={currentUserLoading}
-      currentUserError={currentUserError}
-      onEditCurrentUser={handleEditCurrentUser}
-      services={role === "admin" ? filteredServices : []}
-      onEditService={handleEditService}
-      onDeleteService={handleDeleteService}
-      loadingServices={loadingServices}
-      servicesError={servicesError}
-      serviceSearchQuery={serviceSearchQuery}
-      onServiceSearchQueryChange={setServiceSearchQuery}
-      serviceSortOrder={serviceSortOrder}
-      onServiceSortOrderChange={setServiceSortOrder}
-      missions={role === "admin" ? missions : []}
-      onEditMission={handleEditMission}
-      onDeleteMission={handleDeleteMission}
-      loadingMissions={loadingMissions}
-      missionsError={missionsError}
-      reservations={role === "admin" ? reservations : []}
-      onEditReservation={handleEditReservation}
-      onDeleteReservation={handleDeleteReservation}
-      loadingReservations={loadingReservations}
-      reservationsError={reservationsError}
-      paiements={role === "admin" ? paiements : []}
-      onEditPaiement={handleEditPaiement}
-      onDeletePaiement={handleDeletePaiement}
-      loadingPaiements={loadingPaiements}
-      paiementsError={paiementsError}
-      rapports={role === "admin" ? rapports : []}
-      onEditRapport={handleEditRapport}
-      onDeleteRapport={handleDeleteRapport}
-      loadingRapports={loadingRapports}
-      rapportsError={rapportsError}
-    />
+    <>
+      <DashboardShell
+        role={role}
+        title={activePanel.title}
+        accent={activePanel.accent}
+        cards={activePanel.cards}
+        currentUser={currentUserProfile}
+        currentUserLoading={currentUserLoading}
+        currentUserError={currentUserError}
+        onEditCurrentUser={handleEditCurrentUser}
+      >
+        {role === "admin" && (
+          <AdminDashboard
+            users={filteredUsers}
+            onCreateEntity={(type) => setActiveDialog({ type, item: null })}
+            onEditUser={handleEditUser}
+            onDeleteUser={handleDeleteUser}
+            loadingUsers={loadingUsers}
+            usersError={usersError}
+            searchQuery={searchQuery}
+            onSearchQueryChange={setSearchQuery}
+            sortOrder={sortOrder}
+            onSortOrderChange={setSortOrder}
+            services={filteredServices}
+            onEditService={handleEditService}
+            onDeleteService={handleDeleteService}
+            loadingServices={loadingServices}
+            servicesError={servicesError}
+            serviceSearchQuery={serviceSearchQuery}
+            onServiceSearchQueryChange={setServiceSearchQuery}
+            serviceSortOrder={serviceSortOrder}
+            onServiceSortOrderChange={setServiceSortOrder}
+            missions={missions}
+            onEditMission={handleEditMission}
+            onDeleteMission={handleDeleteMission}
+            loadingMissions={loadingMissions}
+            missionsError={missionsError}
+            blogs={blogs}
+            onEditBlog={handleEditBlog}
+            onDeleteBlog={handleDeleteBlog}
+            loadingBlogs={loadingBlogs}
+            blogsError={blogsError}
+            reservations={reservations}
+            onEditReservation={handleEditReservation}
+            onDeleteReservation={handleDeleteReservation}
+            loadingReservations={loadingReservations}
+            reservationsError={reservationsError}
+            paiements={paiements}
+            onEditPaiement={handleEditPaiement}
+            onDeletePaiement={handleDeletePaiement}
+            loadingPaiements={loadingPaiements}
+            paiementsError={paiementsError}
+            rapports={rapports}
+            onEditRapport={handleEditRapport}
+            onDeleteRapport={handleDeleteRapport}
+            loadingRapports={loadingRapports}
+            rapportsError={rapportsError}
+          />
+        )}
+        {role === "patient" && <PatientBookingsPanel />}
+      </DashboardShell>
+      {role === "admin" && activeDialog && (
+        <AdminEntityDialog
+          type={activeDialog.type}
+          item={activeDialog.item}
+          onClose={() => setActiveDialog(null)}
+          onSaved={handleEntitySaved}
+        />
+      )}
+    </>
   );
 }

@@ -68,3 +68,39 @@ This section has moved here: [https://facebook.github.io/create-react-app/docs/d
 ### `npm run build` fails to minify
 
 This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+
+## Run with the backend using Docker Compose
+
+The backend is a separate repository. Clone it next to this frontend so the
+folders are siblings:
+
+```sh
+git clone https://github.com/Bourama250/express_backend.git ../express_backend
+```
+
+Create a local environment file and set the database credentials, a random
+`JWT_SECRET` of at least 32 characters, and the initial `ADMIN_EMAIL` and
+`ADMIN_PASSWORD`. Set `BACKEND_PATH` to the local backend repository path,
+`REACT_APP_MAPBOX_ACCESS_TOKEN` to a Mapbox public access token, and
+`REACT_APP_STRIPE_PUBLISHABLE_KEY` to your Stripe publishable key. The backend
+separately needs its Stripe secret and webhook signing secrets:
+
+```sh
+cp .env.example .env
+```
+
+Then start the frontend, Spring Boot backend, and MySQL database:
+
+```sh
+docker compose up --build
+```
+
+Open [http://localhost:3000](http://localhost:3000). The backend is available
+at [http://localhost:8081](http://localhost:8081), and the database is reachable
+from the backend as `db:3306`. MySQL data is kept in a named Docker volume.
+Sign in at `/login`; patient self-registration is available from that page.
+Set `AUTH_COOKIE_SECURE=true` when using HTTPS.
+
+Selecting **Book** on a service opens its booking page with the service details.
+Patients choose a date and time, sign in or create a patient account if needed,
+then pay through Stripe before the reservation is confirmed.

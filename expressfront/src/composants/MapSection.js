@@ -1,19 +1,11 @@
 import { useEffect, useState } from "react";
-import { MapContainer, TileLayer, Marker, Popup, Circle } from "react-leaflet";
-import L from "leaflet";
-import "leaflet/dist/leaflet.css";
+import { useNavigate } from "react-router-dom";
+import Map from "./Map";
 
-delete L.Icon.Default.prototype._getIconUrl;
-L.Icon.Default.mergeOptions({
-  iconRetinaUrl:
-    "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png",
-  iconUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png",
-  shadowUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
-});
-
-const defaultCenter = [12.6392, -8.0029];
+const defaultCenter = { lat: 12.6392, lng: -8.0029 };
 
 export default function MapSection() {
+  const navigate = useNavigate();
   const [userPosition, setUserPosition] = useState(defaultCenter);
   const [locationReady, setLocationReady] = useState(false);
 
@@ -25,10 +17,10 @@ export default function MapSection() {
 
     const watchId = navigator.geolocation.watchPosition(
       (position) => {
-        const nextPosition = [
-          position.coords.latitude,
-          position.coords.longitude,
-        ];
+        const nextPosition = {
+          lat: position.coords.latitude,
+          lng: position.coords.longitude,
+        };
         setUserPosition(nextPosition);
         setLocationReady(true);
       },
@@ -79,6 +71,7 @@ export default function MapSection() {
         <h4 className="mt-5 text-lg font-semibold">NOS AGENCES</h4>
         <button
           type="button"
+          onClick={() => navigate("/agences")}
           className="mt-3 rounded-2xl bg-cyan-500 px-4 py-2 text-sm font-semibold text-slate-900 transition hover:bg-cyan-400"
         >
           VOIR ICI
@@ -99,29 +92,7 @@ export default function MapSection() {
           </div>
         </div>
 
-        <MapContainer
-          center={userPosition}
-          zoom={locationReady ? 12 : 5}
-          className="h-[340px] w-full rounded-2xl"
-        >
-          <TileLayer
-            attribution="© OpenStreetMap"
-            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-          />
-
-          {locationReady && (
-            <>
-              <Circle center={userPosition} radius={1000} color="#06b6d4" />
-              <Marker position={userPosition}>
-                <Popup>Vous êtes ici</Popup>
-              </Marker>
-            </>
-          )}
-
-          <Marker position={[12.6392, -8.0029]}>
-            <Popup>Agence Mali</Popup>
-          </Marker>
-        </MapContainer>
+        <Map userPosition={userPosition} locationReady={locationReady} />
       </div>
     </section>
   );

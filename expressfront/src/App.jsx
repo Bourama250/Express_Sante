@@ -9,36 +9,49 @@ import BookingFormPage from "./composants/BookingFormPage";
 import Service from "./composants/Service";
 import Calendar from "./composants/Calendar";
 import Headers from "./composants/Headers";
-import Ajoutpatient from "./composants/Ajoutpatient";
 import AddService from "./composants/AddService";
-import Login from "./Pages/Login";
 import Dashboard from "./Pages/Dashboard";
-import OAuthSuccess from "./Pages/OAuthSuccess";
+import Login from "./Pages/Login";
+import { AuthProvider } from "./auth/AuthContext";
+import RequireAuth from "./composants/RequireAuth";
+import UserFormRoute from "./composants/UserFormRoute";
 
 function App() {
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<Accueil />} />
-        <Route path="*" element={<Accueil />} />
+    <BrowserRouter
+      future={{
+        v7_startTransition: true,
+        v7_relativeSplatPath: true,
+      }}
+    >
+      <AuthProvider>
+        <Routes>
+          <Route path="/" element={<Accueil />} />
+          <Route path="*" element={<Accueil />} />
 
-        <Route path="/services" element={<Services />} />
-        <Route path="/blog" element={<Blog />} />
-        <Route path="/agence" element={<Agences />} />
-        <Route path="/add" element={<Ajoutpatient />} />
-        <Route path="/addservice" element={<AddService />} />
-        <Route path="/service" element={<Service />} />
+          <Route path="/services" element={<Services />} />
+          <Route path="/blog" element={<Blog />} />
+          <Route path="/agence" element={<Agences />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/add" element={<UserFormRoute />} />
+          <Route
+            path="/addservice"
+            element={<RequireAuth roles={["admin"]}><AddService /></RequireAuth>}
+          />
+          <Route path="/service" element={<Service />} />
 
-        <Route path="/login" element={<Login />} />
-        <Route path="/reserver" element={<BookingFormPage />} />
-        <Route path="/calendar" element={<Calendar />} />
-        <Route path="/header" element={<Headers />} />
-        <Route path="/patient" element={<Dashboard />} />
-        <Route path="/sup" element={<Dashboard />} />
-        <Route path="/agentsante" element={<Dashboard />} />
-        <Route path="/admin" element={<Dashboard />} />
-        <Route path="/oauth-success" element={<OAuthSuccess />} />
-      </Routes>
+          <Route path="/reserver" element={<BookingFormPage />} />
+          <Route
+            path="/calendar"
+            element={<RequireAuth roles={["admin", "superviseur", "agent"]}><Calendar /></RequireAuth>}
+          />
+          <Route path="/header" element={<Headers />} />
+          <Route path="/patient" element={<RequireAuth roles={["patient"]}><Dashboard /></RequireAuth>} />
+          <Route path="/sup" element={<RequireAuth roles={["superviseur"]}><Dashboard /></RequireAuth>} />
+          <Route path="/agentsante" element={<RequireAuth roles={["agent"]}><Dashboard /></RequireAuth>} />
+          <Route path="/admin" element={<RequireAuth roles={["admin"]}><Dashboard /></RequireAuth>} />
+        </Routes>
+      </AuthProvider>
     </BrowserRouter>
   );
 }

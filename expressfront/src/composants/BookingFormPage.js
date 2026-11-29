@@ -1,465 +1,331 @@
-import { useState } from "react";
-import axios from "axios";
-import { useLocation } from "react-router-dom";
-import Ajoutpatient from "./Ajoutpatient";
-import PaiementCard from "./PaiementCard";
+import { useEffect, useMemo, useState } from "react";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { Elements, PaymentElement, useElements, useStripe } from "@stripe/react-stripe-js";
+import { loadStripe } from "@stripe/stripe-js";
+import { useAuth } from "../auth/AuthContext";
+import { apiClient } from "../utils/api";
 
-export default function BookingFormPage() {
-  const location = useLocation();
-  const bookedService = location.state?.service;
-  const appointmentDay = location.state?.appointmentDay;
-  const appointmentHour = location.state?.appointmentHour;
-  const appointmentMonth = location.state?.appointmentMonth;
-  const appointmentYear = location.state?.appointmentYear;
+const stripePublishableKey = process.env.REACT_APP_STRIPE_PUBLISHABLE_KEY;
+const stripePromise = stripePublishableKey ? loadStripe(stripePublishableKey) : null;
 
-  const MONTHS = [
-    "Janvier",
-    "Février",
-    "Mars",
-    "Avril",
-    "Mai",
-    "Juin",
-    "Juillet",
-    "Août",
-    "Septembre",
-    "Octobre",
-    "Novembre",
-    "Décembre",
-  ];
+function CheckoutForm({ reservationId, serviceId, onError, onComplete }) {
+  const stripe = useStripe();
+  const elements = useElements();
+  const [submitting, setSubmitting] = useState(false);
 
-  const formattedAppointment =
-    appointmentDay && appointmentMonth != null && appointmentYear
-      ? `${appointmentDay} ${MONTHS[appointmentMonth].toLowerCase()} ${appointmentYear} à ${appointmentHour ?? "--:--"}`
-      : "Date de réservation non définie";
+  const submitPayment = async (event) => {
+    event.preventDefault();
+    if (!stripe || !elements) return;
+    setSubmitting(true);
+    onError("");
 
-  const [showResult, setShowResult] = useState(false);
-  const [isSuccess, setIsSuccess] = useState(true);
-  const [hasAccount, setHasAccount] = useState(true);
-  const [showPaymentOptions, setShowPaymentOptions] = useState(false);
-  const [selectedPayment, setSelectedPayment] = useState(null);
-  const [customerData, setCustomerData] = useState({
-    nom: "",
-    email: "",
-    telephone: "",
-    adresse: "",
-  });
-  const [resolvedUserId, setResolvedUserId] = useState(null);
-  const [userResolutionError, setUserResolutionError] = useState("");
-  const [isResolvingUser, setIsResolvingUser] = useState(false);
-
-  const handleCustomerChange = (event) => {
-    const { name, value } = event.target;
-    setCustomerData((prev) => ({ ...prev, [name]: value }));
-  };
-
-  const extractUserId = (payload) => {
-    if (!payload) {
-      return null;
-    }
-
-    if (typeof payload === "number") {
-      return payload;
-    }
-
-    if (payload.id != null) {
-      return payload.id;
-    }
-
-    if (payload.userId != null) {
-      return payload.userId;
-    }
-
-    if (payload.user?.id != null) {
-      return payload.user.id;
-    }
-
-    if (payload.data?.id != null) {
-      return payload.data.id;
-    }
-
-    if (payload.data?.user?.id != null) {
-      return payload.data.user.id;
-    }
-
-    if (payload.data?.userId != null) {
-      return payload.data.userId;
-    }
-
-    if (Array.isArray(payload) && payload.length > 0) {
-      return extractUserId(payload[0]);
-    }
-
-    return null;
-  };
-
-  const resolveUserId = async (payload) => {
-    const searchParams = new URLSearchParams();
-
-    if (payload.email) {
-      searchParams.set("email", payload.email);
-    }
-    if (payload.nom) {
-      searchParams.set("nom", payload.nom);
-    }
-    if (payload.telephone) {
-      searchParams.set("telephone", payload.telephone);
-    }
+    const returnUrl = new URL("/reserver", window.location.origin);
+    returnUrl.searchParams.set("serviceId", serviceId);
+    returnUrl.searchParams.set("reservationId", reservationId);
+    returnUrl.searchParams.set("payment", "complete");
 
     try {
-      const lookupResponse = await axios.get(
-        "http://localhost:8081/express/userse",
-        {
-          params: Object.fromEntries(searchParams.entries()),
-        },
-      );
-
-      const existingUserId = extractUserId(lookupResponse.data);
-      if (existingUserId) {
-        return existingUserId;
-      }
-    } catch (error) {
-      console.warn(
-        "Aucun utilisateur trouvé via la recherche, création en cours.",
-        error,
-      );
-    }
-
-    const createPayload = {
-      ...payload,
-      role: payload.role || "patient",
-    };
-
-    const createResponse = await axios.post(
-      "http://localhost:8081/express/user",
-      createPayload,
-    );
-
-    const createdUserId = extractUserId(createResponse.data);
-    if (createdUserId) {
-      const profileResponse = await axios.get(
-        `http://localhost:8081/express/user/${encodeURIComponent(createdUserId)}`,
-      );
-      return extractUserId(profileResponse.data) ?? createdUserId;
-    }
-
-    throw new Error("Impossible de récupérer l'identifiant utilisateur.");
-  };
-
-  const buildReservationDate = () => {
-    if (!appointmentDay || appointmentMonth == null || !appointmentYear) {
-      return null;
-    }
-
-    const monthIndex = String(appointmentMonth + 1).padStart(2, "0");
-    const day = String(appointmentDay).padStart(2, "0");
-    const time = appointmentHour ?? "00:00";
-
-    return `${appointmentYear}-${monthIndex}-${day}T${time}:00`;
-  };
-
-  const handleReserve = async () => {
-    setIsResolvingUser(true);
-    setUserResolutionError("");
-
-    try {
-      let userId = resolvedUserId;
-
-      if (hasAccount) {
-        userId = await resolveUserId({
-          ...customerData,
-          role: "patient",
-        });
-      }
-
-      if (!userId) {
-        throw new Error(
-          "Veuillez d'abord créer le compte utilisateur avant la réservation.",
-        );
-      }
-
-      const reservationDate = buildReservationDate();
-      if (!reservationDate) {
-        throw new Error("Veuillez sélectionner une date de réservation.");
-      }
-
-      if (!bookedService?.id) {
-        throw new Error(
-          "Veuillez sélectionner un service avant la réservation.",
-        );
-      }
-
-      await axios.post("http://localhost:8081/express/reservation", {
-        serviceId: bookedService.id,
-        date: reservationDate,
-        userId,
+      const { error, paymentIntent } = await stripe.confirmPayment({
+        elements,
+        confirmParams: { return_url: returnUrl.toString() },
+        redirect: "if_required",
       });
 
-      setResolvedUserId(userId);
-      setIsSuccess(true);
-      setShowResult(true);
+      if (error) {
+        onError(error.message || "Le paiement n’a pas pu être effectué.");
+      } else if (["succeeded", "processing"].includes(paymentIntent?.status)) {
+        onComplete();
+      } else {
+        onError("Le paiement n’a pas pu être confirmé. Vérifiez le moyen de paiement ou réessayez.");
+      }
     } catch (error) {
-      console.error("Erreur lors de la résolution de l'utilisateur :", error);
-      setResolvedUserId(null);
-      setUserResolutionError(
-        error.message || "Impossible de récupérer l'identifiant utilisateur.",
-      );
-      setIsSuccess(false);
-      setShowResult(true);
+      onError(error.message || "Une erreur est survenue pendant le paiement.");
     } finally {
-      setIsResolvingUser(false);
+      setSubmitting(false);
     }
-  };
-
-  const handleUserResolved = (userId) => {
-    setResolvedUserId(userId);
   };
 
   return (
-    <div className="min-h-screen bg-slate-100 px-4 py-8 text-slate-900 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-6xl rounded-[28px] border border-slate-200 bg-white/90 p-5 shadow-[0_20px_60px_-30px_rgba(15,23,42,0.35)] backdrop-blur sm:p-8">
-        <div className="mb-8">
-          <span className="mb-3 inline-flex rounded-full bg-cyan-50 px-3 py-1 text-xs font-semibold uppercase tracking-[0.22em] text-cyan-700">
-            Réservation
-          </span>
-          <h1 className="text-3xl font-bold text-slate-900 sm:text-4xl">
-            Formulaire de réservation
-          </h1>
-          <p className="mt-2 text-sm text-slate-600 sm:text-base">
-            Remplissez vos coordonnées pour finir la réservation
-          </p>
-        </div>
+    <form onSubmit={submitPayment} className="mt-5 space-y-4">
+      <PaymentElement />
+      <button
+        type="submit"
+        disabled={!stripe || submitting}
+        className="w-full rounded-2xl bg-cyan-600 px-4 py-3 font-semibold text-white transition hover:bg-cyan-500 disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        {submitting ? "Paiement en cours..." : "Payer et confirmer la réservation"}
+      </button>
+    </form>
+  );
+}
 
-        <div className="grid gap-6 lg:grid-cols-[1.3fr_0.9fr]">
-          <section className="rounded-3xl border border-slate-200 bg-slate-50 p-4 sm:p-6">
-            <div className="mb-5 rounded-2xl bg-white p-4 shadow-sm">
-              <h2 className="text-lg font-semibold text-slate-900">
-                Détails du client
-              </h2>
-              <div className="mt-4 flex flex-wrap gap-3">
-                <button
-                  type="button"
-                  className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
-                    hasAccount
-                      ? "bg-cyan-600 text-white shadow-lg shadow-cyan-600/20"
-                      : "bg-slate-100 text-slate-700 hover:bg-slate-200"
-                  }`}
-                  onClick={() => setHasAccount(true)}
-                >
-                  Oui
-                </button>
-                <button
-                  type="button"
-                  className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
-                    !hasAccount
-                      ? "bg-cyan-600 text-white shadow-lg shadow-cyan-600/20"
-                      : "bg-slate-100 text-slate-700 hover:bg-slate-200"
-                  }`}
-                  onClick={() => setHasAccount(false)}
-                >
-                  Non
-                </button>
+export default function BookingFormPage() {
+  const { user, loading: authLoading } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const serviceId = searchParams.get("serviceId");
+  const returningReservationId = searchParams.get("reservationId");
+  const [service, setService] = useState(location.state?.service ?? null);
+  const [serviceLoading, setServiceLoading] = useState(!location.state?.service);
+  const [serviceError, setServiceError] = useState("");
+  const [appointmentDate, setAppointmentDate] = useState(
+    location.state?.appointmentDate ?? "",
+  );
+  const [reservationId, setReservationId] = useState(null);
+  const [clientSecret, setClientSecret] = useState("");
+  const [bookingError, setBookingError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [paymentConfirmed, setPaymentConfirmed] = useState(false);
+  const [checkingPayment, setCheckingPayment] = useState(false);
+  const [paymentCheckAttempt, setPaymentCheckAttempt] = useState(0);
+
+  const minDateTime = useMemo(() => {
+    const now = new Date();
+    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+    return now.toISOString().slice(0, 16);
+  }, []);
+
+  useEffect(() => {
+    if (service?.id && (!serviceId || String(service.id) === serviceId)) {
+      setServiceLoading(false);
+      return;
+    }
+    if (!serviceId) {
+      setServiceLoading(false);
+      setServiceError("Aucun service n’a été sélectionné.");
+      return;
+    }
+    let active = true;
+    apiClient.get(`/express/service/${encodeURIComponent(serviceId)}`)
+      .then(({ data }) => {
+        if (active) setService(data);
+      })
+      .catch((error) => {
+        if (active) setServiceError(
+          error.response?.data?.message || "Impossible de charger ce service.",
+        );
+      })
+      .finally(() => {
+        if (active) setServiceLoading(false);
+      });
+    return () => { active = false; };
+  }, [service, serviceId]);
+
+  useEffect(() => {
+    if (searchParams.get("payment") !== "complete" || !returningReservationId || !user) return undefined;
+    let active = true;
+    let attempts = 0;
+    setCheckingPayment(true);
+    const checkStatus = async () => {
+      try {
+        const { data } = await apiClient.get(`/express/reservation/${returningReservationId}`);
+        if (!active) return;
+        if (data.statut?.toUpperCase() === "CONFIRMED") {
+          setPaymentConfirmed(true);
+          setReservationId(returningReservationId);
+          setCheckingPayment(false);
+          return;
+        }
+      } catch {
+        if (active) setBookingError("Impossible de vérifier l’état de la réservation.");
+      }
+      attempts += 1;
+      if (active && attempts < 15) {
+        window.setTimeout(checkStatus, 2000);
+      } else if (active) {
+        setCheckingPayment(false);
+        setReservationId(returningReservationId);
+        setBookingError("Le paiement a été envoyé. Sa confirmation peut prendre quelques instants.");
+      }
+    };
+    checkStatus();
+    return () => { active = false; };
+  }, [paymentCheckAttempt, returningReservationId, searchParams, user]);
+
+  const continueToPayment = async () => {
+    setBookingError("");
+    if (!user) return;
+    if (user.role?.toLowerCase() !== "patient") {
+      setBookingError("Connectez-vous avec un compte patient pour réserver.");
+      return;
+    }
+    if (!stripePublishableKey) {
+      setBookingError("Le paiement n’est pas configuré. Veuillez réessayer plus tard.");
+      return;
+    }
+    if (!service?.id || !appointmentDate) {
+      setBookingError("Sélectionnez une date et une heure pour continuer.");
+      return;
+    }
+    if (new Date(appointmentDate) <= new Date()) {
+      setBookingError("Choisissez une date et une heure dans le futur.");
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      let currentReservationId = reservationId;
+      if (!currentReservationId) {
+        const date = appointmentDate.length === 16 ? `${appointmentDate}:00` : appointmentDate;
+        const { data } = await apiClient.post("/express/reservation", {
+          serviceId: service.id,
+          date,
+        });
+        currentReservationId = data.id;
+        if (!currentReservationId) throw new Error("La réservation n’a pas retourné d’identifiant.");
+        setReservationId(currentReservationId);
+      }
+      const { data } = await apiClient.post(
+        `/express/reservation/${currentReservationId}/payment-intent`,
+      );
+      setClientSecret(data.clientSecret);
+    } catch (error) {
+      setBookingError(
+        error.response?.data?.message ||
+          error.response?.data?.detail ||
+          error.message ||
+          "Impossible de démarrer le paiement.",
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const resumeLocation = {
+    pathname: location.pathname,
+    search: location.search,
+    state: { ...location.state, appointmentDate },
+  };
+
+  if (serviceLoading || authLoading) {
+    return <main className="p-8 text-center">Chargement de la réservation...</main>;
+  }
+
+  if (paymentConfirmed) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-slate-100 px-4">
+        <section className="max-w-xl rounded-3xl bg-white p-8 text-center shadow-xl">
+          <h1 className="text-3xl font-bold text-emerald-700">Réservation confirmée</h1>
+          <p className="mt-3 text-slate-600">Votre paiement a été confirmé et votre service est réservé.</p>
+          <button onClick={() => navigate("/patient")} className="mt-6 rounded-xl bg-cyan-600 px-5 py-3 font-semibold text-white">
+            Voir mes réservations
+          </button>
+        </section>
+      </main>
+    );
+  }
+
+  return (
+    <main className="min-h-screen bg-slate-100 px-4 py-8 text-slate-900 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-5xl rounded-[28px] bg-white p-5 shadow-xl sm:p-8">
+        <span className="rounded-full bg-cyan-50 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-cyan-700">
+          Réservation
+        </span>
+        <h1 className="mt-4 text-3xl font-bold sm:text-4xl">Réservez votre service</h1>
+        <p className="mt-2 text-slate-600">Vérifiez les informations, choisissez une date, puis réglez votre réservation en ligne.</p>
+
+        {serviceError ? (
+          <p role="alert" className="mt-6 rounded-xl bg-red-50 p-4 text-red-700">{serviceError}</p>
+        ) : (
+          <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_0.9fr]">
+            <section className="space-y-6">
+              <div className="rounded-2xl border border-slate-200 p-5">
+                <h2 className="text-xl font-semibold">{service?.nom || service?.Nom}</h2>
+                {service?.url_img && <img src={service.url_img} alt={service?.nom || "Service"} className="mt-4 h-52 w-full rounded-xl object-cover" />}
+                <p className="mt-3 whitespace-pre-line text-slate-600">{service?.description}</p>
+                <p className="mt-4 text-lg font-bold">{service?.prix} {process.env.REACT_APP_STRIPE_CURRENCY}</p>
               </div>
-            </div>
 
-            {hasAccount ? (
-              <form className="space-y-4 rounded-3xl bg-white p-4 shadow-sm sm:p-5">
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <label className="block text-sm font-medium text-slate-700">
-                    Nom *
-                    <input
-                      type="text"
-                      name="nom"
-                      value={customerData.nom}
-                      onChange={handleCustomerChange}
-                      className="mt-2 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 outline-none transition focus:border-cyan-400 focus:bg-white"
-                    />
-                  </label>
-                  <label className="block text-sm font-medium text-slate-700">
-                    Email *
-                    <input
-                      type="email"
-                      name="email"
-                      value={customerData.email}
-                      onChange={handleCustomerChange}
-                      className="mt-2 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 outline-none transition focus:border-cyan-400 focus:bg-white"
-                    />
-                  </label>
-                </div>
+              <label className="block font-medium">
+                Date et heure du rendez-vous
+                <input
+                  aria-label="Date et heure du rendez-vous"
+                  required
+                  type="datetime-local"
+                  min={minDateTime}
+                  value={appointmentDate}
+                  onChange={(event) => setAppointmentDate(event.target.value)}
+                  className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3"
+                />
+              </label>
 
-                <label className="block text-sm font-medium text-slate-700">
-                  Téléphone *
-                  <div className="mt-2 flex items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-3 transition focus-within:border-cyan-400 focus-within:bg-white">
-                    <span className="text-lg">🇲🇱</span>
-                    <input
-                      type="tel"
-                      name="telephone"
-                      value={customerData.telephone}
-                      onChange={handleCustomerChange}
-                      className="w-full bg-transparent py-3 outline-none"
-                    />
-                  </div>
-                </label>
-
-                <label className="block text-sm font-medium text-slate-700">
-                  Adresse / informations complémentaires
-                  <input
-                    type="text"
-                    name="adresse"
-                    value={customerData.adresse}
-                    onChange={handleCustomerChange}
-                    className="mt-2 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 outline-none transition focus:border-cyan-400 focus:bg-white"
-                  />
-                </label>
-              </form>
-            ) : (
-              <div className="rounded-3xl bg-white p-3 shadow-sm sm:p-4">
-                <Ajoutpatient compact onUserResolved={handleUserResolved} />
-              </div>
-            )}
-          </section>
-
-          <aside className="rounded-3xl bg-slate-900 p-5 text-white shadow-[0_20px_60px_-30px_rgba(15,23,42,0.9)] sm:p-6">
-            <h3 className="text-xl font-semibold">Détails de la réservation</h3>
-
-            <div className="mt-5 rounded-2xl bg-white/10 p-4">
-              <p className="text-sm text-cyan-200">
-                {bookedService?.Nom ||
-                  bookedService?.nom ||
-                  "Service non sélectionné"}
-              </p>
-              <p className="mt-2 text-base font-semibold">
-                {formattedAppointment}
-              </p>
-              <div className="mt-3 space-y-2 text-sm text-slate-200">
-                {bookedService?.description && (
-                  <p>{bookedService.description}</p>
-                )}
-                {bookedService?.prix != null && (
-                  <p>Prix : {bookedService.prix}</p>
-                )}
-                {bookedService?.id && <p>ID : {bookedService.id}</p>}
-              </div>
-              <button
-                type="button"
-                className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-cyan-300 transition hover:text-cyan-200"
-              >
-                Afficher les détails
-                <span>⌄</span>
-              </button>
-            </div>
-
-            <div className="mt-6 rounded-2xl bg-white/10 p-4">
-              <div className="flex items-center justify-between gap-3">
-                <h4 className="text-base font-semibold">Détails du paiement</h4>
-                <button
-                  type="button"
-                  className="text-sm font-semibold text-cyan-300 transition hover:text-cyan-200"
-                  onClick={() => setShowPaymentOptions(!showPaymentOptions)}
-                >
-                  À partir de
-                </button>
-              </div>
-
-              {showPaymentOptions && (
-                <div className="mt-4 grid gap-3">
-                  {[
-                    { key: "cash", label: "Orange Money" },
-                    { key: "mobile", label: "Mobile cash" },
-                    { key: "card", label: "Wave Money" },
-                    { key: "bank", label: "Carte Banquaire" },
-                  ].map((option) => (
-                    <button
-                      type="button"
-                      key={option.key}
-                      className={`flex items-center gap-3 rounded-2xl border px-3 py-3 text-left transition ${
-                        selectedPayment === option.key
-                          ? "border-cyan-400 bg-cyan-500/10"
-                          : "border-slate-700 bg-slate-800/70 hover:border-slate-500"
-                      }`}
-                      onClick={() => setSelectedPayment(option.key)}
-                    >
-                      <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-sm font-bold">
-                        {option.label.charAt(0)}
-                      </span>
-                      <span className="text-sm font-medium text-white">
-                        {option.label}
-                      </span>
+              {!user ? (
+                <div className="rounded-2xl bg-cyan-50 p-5">
+                  <h2 className="font-semibold">Connectez-vous pour continuer</h2>
+                  <p className="mt-1 text-sm text-slate-600">Vous aurez besoin d’un compte patient pour enregistrer et payer cette réservation.</p>
+                  <div className="mt-4 flex flex-wrap gap-3">
+                    <button onClick={() => navigate("/login", { state: { from: resumeLocation } })} className="rounded-xl bg-cyan-700 px-4 py-2.5 font-semibold text-white">
+                      Se connecter
                     </button>
-                  ))}
+                    <button onClick={() => navigate("/add", { state: { from: resumeLocation } })} className="rounded-xl border border-cyan-700 px-4 py-2.5 font-semibold text-cyan-800">
+                      Créer un compte patient
+                    </button>
+                  </div>
                 </div>
+              ) : user.role?.toLowerCase() !== "patient" ? (
+                <p role="alert" className="rounded-xl bg-amber-50 p-4 text-amber-800">La réservation est disponible uniquement avec un compte patient.</p>
+              ) : (
+                <>
+                  <div className="rounded-2xl bg-slate-50 p-5">
+                    <h2 className="font-semibold">Informations du patient</h2>
+                    <p className="mt-2">{user.prenom} {user.nom}</p>
+                    <p className="text-sm text-slate-600">{user.email}</p>
+                  </div>
+                  {!clientSecret && !paymentConfirmed && (
+                    <button
+                      onClick={continueToPayment}
+                      disabled={submitting || checkingPayment}
+                      className="w-full rounded-xl bg-cyan-600 px-5 py-3 font-semibold text-white disabled:opacity-60"
+                    >
+                      {submitting ? "Préparation du paiement..." : reservationId ? "Réessayer le paiement" : "Continuer vers le paiement"}
+                    </button>
+                  )}
+                </>
               )}
+            </section>
 
-              {selectedPayment && (
-                <div className="mt-4 rounded-2xl bg-slate-800 p-4 text-sm text-slate-200">
-                  {selectedPayment === "cash" && (
-                    <p>
-                      Numéro de paiement :{" "}
-                      <strong className="text-white">+223 70 78 20 78</strong>
-                    </p>
-                  )}
-                  {selectedPayment === "mobile" && (
-                    <p>
-                      Numéro Mobile Money :{" "}
-                      <strong className="text-white">+223 76 12 34 56</strong>
-                    </p>
-                  )}
-                  {selectedPayment === "card" && (
-                    <p>
-                      Numéro Mobile Money :{" "}
-                      <strong className="text-white">+223 76 78 10 78</strong>
-                    </p>
-                  )}
-                  {selectedPayment === "bank" && (
-                    <div className="mt-3">
-                      <PaiementCard amount={5000} />
-                    </div>
-                  )}
-                </div>
+            <aside className="rounded-2xl bg-slate-900 p-5 text-white">
+              <h2 className="text-xl font-semibold">Paiement sécurisé</h2>
+              <p className="mt-2 text-sm text-slate-300">Le montant final est calculé par le serveur à partir du tarif du service.</p>
+              {clientSecret && stripePromise && (
+                <Elements stripe={stripePromise} options={{ clientSecret }}>
+                  <CheckoutForm
+                    reservationId={reservationId}
+                    serviceId={service.id}
+                    onError={setBookingError}
+                    onComplete={() => {
+                      setBookingError("");
+                      setCheckingPayment(true);
+                      const params = new URLSearchParams({
+                        serviceId: service.id,
+                        reservationId,
+                        payment: "complete",
+                      });
+                      navigate(`/reserver?${params.toString()}`, { replace: true, state: { service } });
+                    }}
+                  />
+                </Elements>
               )}
-            </div>
-
-            <button
-              type="button"
-              className="mt-5 w-full rounded-2xl border border-slate-700 bg-white/5 px-4 py-3 text-sm font-semibold text-slate-100 transition hover:border-cyan-400 hover:text-cyan-200"
-            >
-              Voir la politique
-            </button>
-
-            <button
-              type="button"
-              className="mt-4 w-full rounded-2xl bg-cyan-500 px-4 py-3 text-sm font-semibold text-white transition hover:bg-cyan-400"
-              onClick={handleReserve}
-              disabled={isResolvingUser}
-            >
-              {isResolvingUser ? "Résolution en cours..." : "Réserver"}
-            </button>
-            {userResolutionError && (
-              <p className="mt-3 text-sm text-rose-300">
-                {userResolutionError}
-              </p>
-            )}
-          </aside>
-        </div>
-
-        {showResult && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 px-4">
-            <div className="w-full max-w-md rounded-3xl bg-white p-6 text-center shadow-2xl">
-              <p className="text-lg font-semibold text-slate-900">
-                {isSuccess
-                  ? `Le service a été réservé avec succès${resolvedUserId ? ` (ID utilisateur : ${resolvedUserId})` : ""}`
-                  : "Le service n'a pas été réservé, veuillez réessayer"}
-              </p>
-              <button
-                type="button"
-                className="mt-5 rounded-2xl bg-cyan-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-cyan-500"
-                onClick={() => setShowResult(false)}
-              >
-                Ok
-              </button>
-            </div>
+              {returningReservationId && searchParams.get("payment") === "complete" && !checkingPayment && !paymentConfirmed && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setBookingError("");
+                    setCheckingPayment(true);
+                    setPaymentCheckAttempt((attempt) => attempt + 1);
+                  }}
+                  className="mt-4 w-full rounded-xl border border-cyan-300 px-4 py-3 text-sm font-semibold text-cyan-100"
+                >
+                  Vérifier de nouveau le paiement
+                </button>
+              )}
+              {checkingPayment && <p role="status" className="mt-4 text-sm text-cyan-200">Vérification de la confirmation du paiement...</p>}
+              {bookingError && <p role="alert" className="mt-4 rounded-xl bg-red-950 p-3 text-sm text-red-200">{bookingError}</p>}
+            </aside>
           </div>
         )}
       </div>
-    </div>
+    </main>
   );
 }
