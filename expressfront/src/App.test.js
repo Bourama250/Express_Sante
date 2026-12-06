@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
-import App from "./App";
-import { apiFetch } from "./utils/api";
-jest.mock("./composants/Map", () => {
+import App from "./app/App";
+import { apiFetch } from "./shared/api/httpClient";
+jest.mock("./shared/maps/MapboxMap", () => {
   return function MockMap() {
     return <div data-testid="map-placeholder">Map placeholder</div>;
   };
