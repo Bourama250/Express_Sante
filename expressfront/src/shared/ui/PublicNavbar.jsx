@@ -1,103 +1,90 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../features/auth/hooks/useAuth";
 import { roleHomePath } from "../../features/auth/model/roles";
 
-const Headers = () => {
+const navItems = [
+  { label: "Home", target: "/", type: "route" },
+  { label: "Services", target: "/services", type: "route" },
+  { label: "How it works", target: "how-it-works", type: "section" },
+  { label: "About", target: "about", type: "section" },
+  { label: "Contact", target: "contact", type: "section" },
+];
+
+export default function PublicNavbar() {
   const navigate = useNavigate();
   const location = useLocation();
   const { user, logout } = useAuth();
+  const [menuOpen, setMenuOpen] = useState(false);
 
-  const navItems = [
-    { label: "Accueil", path: "/", action: () => navigate("/") },
-    {
-      label: "Services",
-      path: "/services",
-      action: () => navigate("/services"),
-    },
-    { label: "Agences", path: "/agences", action: () => navigate("/agences") },
-    { label: "Blog", path: "/blog", action: () => navigate("/blog") },
-  ];
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [location.pathname, location.hash]);
 
-  const isActive = (path) => location.pathname === path;
+  const navigateToSection = (sectionId) => {
+    navigate({ pathname: "/", hash: `#${sectionId}` });
+  };
+
+  const navigateTo = (item) => {
+    if (item.type === "section") {
+      navigateToSection(item.target);
+      return;
+    }
+    navigate(item.target);
+  };
+
+  const isActive = (item) => {
+    if (item.type === "section") {
+      return location.pathname === "/" && location.hash === `#${item.target}`;
+    }
+    return location.pathname === item.target;
+  };
 
   return (
-    <header className="sticky top-0 z-50 border-b border-white/10 bg-slate-950/85 backdrop-blur-md">
-      <nav className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-50 border-b border-[#DCE8EA] bg-white/95 backdrop-blur-md">
+      <nav
+        aria-label="Navigation principale"
+        className="mx-auto flex h-[72px] max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8"
+      >
         <button
           type="button"
           onClick={() => navigate("/")}
-          className="flex items-center gap-3 rounded-full px-2 py-1 text-white transition hover:bg-white/5"
+          className="flex min-h-11 items-center gap-3 rounded-lg px-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087F8C] focus-visible:ring-offset-2"
         >
           <img
-            src="express-logo.jpg"
-            alt="Express Santé logo"
-            className="h-10 w-10 rounded-full border border-white/10 bg-white object-cover"
+            src="/express-logo.jpg"
+            alt=""
+            className="h-10 w-10 rounded-full border border-[#DCE8EA] bg-white object-cover"
           />
-          <span className="text-sm font-bold tracking-wide text-sky-200 sm:text-base">
+          <span className="text-[15px] font-bold text-[#183238] sm:text-base">
             Express Santé
           </span>
         </button>
 
-        <div className="hidden items-center gap-2 md:flex">
+        <div className="hidden items-center gap-1 lg:flex">
           {navItems.map((item) => {
-            const active = isActive(item.path);
-
+            const active = isActive(item);
             return (
               <button
                 key={item.label}
                 type="button"
-                onClick={item.action}
-                className={`relative rounded-full px-4 py-2 text-sm font-semibold transition-all duration-200 ${
+                onClick={() => navigateTo(item)}
+                className={`relative min-h-11 rounded-lg px-3 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087F8C] focus-visible:ring-offset-2 ${
                   active
-                    ? "bg-white/12 text-white shadow-[0_0_0_1px_rgba(255,255,255,0.18)]"
-                    : "text-slate-300 hover:bg-white/5 hover:text-white"
+                    ? "text-[#075E68]"
+                    : "text-[#64777C] hover:text-[#183238]"
                 }`}
               >
-                <span className="relative z-10">{item.label}</span>
+                {item.label}
                 {active && (
-                  <span className="absolute inset-x-2 bottom-1 h-0.5 rounded-full bg-sky-300 animate-pulse" />
+                  <span className="absolute bottom-1 left-3 right-3 h-0.5 rounded-full bg-[#087F8C]" />
                 )}
               </button>
             );
           })}
         </div>
 
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            className="rounded-full border border-white/10 bg-white/5 p-2 text-slate-300 transition hover:border-sky-300 hover:text-white"
-          >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              className="h-5 w-5"
-              aria-hidden="true"
-            >
-              <path
-                d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => navigate(user ? roleHomePath(user.role) : "/login")}
-            className="flex items-center gap-2 rounded-full bg-white/10 px-3 py-2 text-sm font-semibold text-white transition hover:bg-sky-400 hover:text-slate-950"
-          >
-            <img
-              src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?ixlib=rb-1.2.1&ixid=eyJhcHBfaWQiOjEyMDd9&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80"
-              alt="Profil"
-              className="h-8 w-8 rounded-full object-cover"
-            />
-            <span className="hidden sm:inline">
-              {user ? "Mon espace" : "Connexion"}
-            </span>
-          </button>
+        <div className="hidden items-center gap-2 lg:flex">
           {user && (
             <button
               type="button"
@@ -105,38 +92,110 @@ const Headers = () => {
                 await logout();
                 navigate("/", { replace: true });
               }}
-              className="rounded-full px-3 py-2 text-sm font-semibold text-slate-300 hover:bg-white/5 hover:text-white"
+              className="min-h-11 rounded-lg px-3 text-sm font-semibold text-[#64777C] transition-colors hover:bg-[#F6F9FA] hover:text-[#183238] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087F8C] focus-visible:ring-offset-2"
             >
-              Déconnexion
+              Logout
             </button>
           )}
+          <button
+            type="button"
+            onClick={() => navigate(user ? roleHomePath(user.role) : "/login")}
+            className="min-h-11 rounded-lg border border-[#DCE8EA] px-4 text-sm font-semibold text-[#183238] transition-colors hover:border-[#087F8C] hover:bg-[#F6F9FA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087F8C] focus-visible:ring-offset-2"
+          >
+            {user ? "My account" : "Login"}
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate("/reserver")}
+            className="min-h-11 rounded-lg bg-[#087F8C] px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#075E68] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087F8C] focus-visible:ring-offset-2"
+          >
+            Book a Service
+          </button>
         </div>
+
+        <button
+          type="button"
+          aria-label={
+            menuOpen ? "Close navigation menu" : "Open navigation menu"
+          }
+          aria-expanded={menuOpen}
+          aria-controls="mobile-navigation"
+          onClick={() => setMenuOpen((open) => !open)}
+          className="flex h-11 w-11 flex-col items-center justify-center gap-1.5 rounded-lg border border-[#DCE8EA] text-[#183238] lg:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087F8C] focus-visible:ring-offset-2"
+        >
+          <span
+            className={`h-0.5 w-5 rounded-full bg-current transition-transform ${
+              menuOpen ? "translate-y-[4px] rotate-45" : ""
+            }`}
+          />
+          <span
+            className={`h-0.5 w-5 rounded-full bg-current transition-opacity ${
+              menuOpen ? "opacity-0" : "opacity-100"
+            }`}
+          />
+          <span
+            className={`h-0.5 w-5 rounded-full bg-current transition-transform ${
+              menuOpen ? "-translate-y-[4px] -rotate-45" : ""
+            }`}
+          />
+        </button>
       </nav>
 
-      <div className="border-t border-white/10 px-4 py-3 md:hidden">
-        <div className="flex flex-wrap gap-2">
-          {navItems.map((item) => {
-            const active = isActive(item.path);
-
-            return (
+      {menuOpen && (
+        <div
+          id="mobile-navigation"
+          className="border-t border-[#DCE8EA] bg-white px-4 py-4 lg:hidden"
+        >
+          <div className="mx-auto flex max-w-7xl flex-col gap-1">
+            {navItems.map((item) => (
               <button
                 key={item.label}
                 type="button"
-                onClick={item.action}
-                className={`rounded-full px-3 py-2 text-sm font-semibold transition ${
-                  active
-                    ? "bg-sky-400 text-slate-950"
-                    : "bg-white/5 text-slate-300"
+                onClick={() => navigateTo(item)}
+                className={`min-h-12 rounded-lg px-3 text-left text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087F8C] ${
+                  isActive(item)
+                    ? "bg-[#EAF4F8] text-[#075E68]"
+                    : "text-[#64777C] hover:bg-[#F6F9FA] hover:text-[#183238]"
                 }`}
               >
                 {item.label}
               </button>
-            );
-          })}
+            ))}
+
+            <div className="mt-3 grid grid-cols-2 gap-2 border-t border-[#DCE8EA] pt-4">
+              <button
+                type="button"
+                onClick={() =>
+                  navigate(user ? roleHomePath(user.role) : "/login")
+                }
+                className="min-h-12 rounded-lg border border-[#DCE8EA] px-3 text-sm font-semibold text-[#183238] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087F8C]"
+              >
+                {user ? "My account" : "Login"}
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate("/reserver")}
+                className="min-h-12 rounded-lg bg-[#087F8C] px-3 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087F8C]"
+              >
+                Book a Service
+              </button>
+            </div>
+
+            {user && (
+              <button
+                type="button"
+                onClick={async () => {
+                  await logout();
+                  navigate("/", { replace: true });
+                }}
+                className="mt-1 min-h-12 rounded-lg px-3 text-left text-sm font-semibold text-[#64777C] hover:bg-[#F6F9FA]"
+              >
+                Logout
+              </button>
+            )}
+          </div>
         </div>
-      </div>
+      )}
     </header>
   );
-};
-
-export default Headers;
+}
