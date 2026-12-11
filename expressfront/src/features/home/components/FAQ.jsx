@@ -1,3 +1,5 @@
+import { useLanguage } from "../../../shared/i18n/LanguageContext";
+
 const questions = [
   {
     question: "How do I request a service?",
@@ -32,6 +34,7 @@ const questions = [
 ];
 
 export default function FAQ() {
+  const { t } = useLanguage();
   return (
     <section
       id="faq"
@@ -41,13 +44,13 @@ export default function FAQ() {
       <div className="mx-auto max-w-4xl">
         <div className="mb-8">
           <p className="text-sm font-bold uppercase tracking-[0.16em] text-[#075E68]">
-            Helpful information
+            {t("Helpful information")}
           </p>
           <h2
             id="faq-heading"
             className="mt-2 text-3xl font-black tracking-tight text-[#183238] sm:text-4xl"
           >
-            Frequently asked questions
+            {t("Frequently asked questions")}
           </h2>
         </div>
 
@@ -55,7 +58,7 @@ export default function FAQ() {
           {questions.map(({ question, answer }) => (
             <details key={question} className="group py-5">
               <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 rounded-lg text-left font-bold text-[#183238] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087F8C] focus-visible:ring-offset-2 [&::-webkit-details-marker]:hidden">
-                {question}
+                {t(question)}
                 <span
                   aria-hidden="true"
                   className="text-xl font-medium text-[#087F8C] transition-transform group-open:rotate-45"
@@ -64,7 +67,7 @@ export default function FAQ() {
                 </span>
               </summary>
               <p className="max-w-3xl pt-3 pr-8 text-sm leading-6 text-[#52676C]">
-                {answer}
+                {t(answer)}
               </p>
             </details>
           ))}

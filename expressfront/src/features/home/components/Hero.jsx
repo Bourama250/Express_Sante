@@ -1,7 +1,9 @@
 import { useNavigate } from "react-router-dom";
+import { useLanguage } from "../../../shared/i18n/LanguageContext";
 
 export default function Hero() {
   const navigate = useNavigate();
+  const { t } = useLanguage();
 
   return (
     <section
@@ -17,11 +19,12 @@ export default function Hero() {
             id="home-hero-heading"
             className="text-[clamp(2.5rem,5vw,4.5rem)] font-black leading-[1.05] tracking-tight text-[#183238]"
           >
-            Healthcare, Wherever You Need It.
+            {t("Healthcare, Wherever You Need It.")}
           </h1>
           <p className="mt-5 max-w-xl text-base leading-7 text-[#52676C] sm:text-lg">
-            Explore available care options and request a service through our
-            booking process.
+            {t(
+              "Explore available care options and request a service through our booking process.",
+            )}
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <button
@@ -29,14 +32,14 @@ export default function Hero() {
               onClick={() => navigate("/reserver")}
               className="min-h-12 rounded-lg bg-[#087F8C] px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-[#075E68] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087F8C] focus-visible:ring-offset-2"
             >
-              Book a Service
+              {t("Book a Service")}
             </button>
             <button
               type="button"
               onClick={() => navigate("/services")}
               className="min-h-12 rounded-lg border border-[#A8C4C8] bg-white px-6 py-3 text-sm font-bold text-[#183238] transition-colors hover:border-[#087F8C] hover:bg-[#F6F9FA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087F8C] focus-visible:ring-offset-2"
             >
-              Explore Services
+              {t("Explore Services")}
             </button>
           </div>
         </div>

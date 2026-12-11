@@ -1,4 +1,5 @@
 import { useNavigate } from "react-router-dom";
+import { useLanguage } from "../../../shared/i18n/LanguageContext";
 
 const steps = [
   {
@@ -29,6 +30,7 @@ const steps = [
 
 export default function HowItWorks() {
   const navigate = useNavigate();
+  const { t } = useLanguage();
 
   return (
     <section
@@ -39,18 +41,18 @@ export default function HowItWorks() {
       <div className="mx-auto max-w-7xl">
         <div className="mx-auto max-w-2xl text-center">
           <p className="text-sm font-bold uppercase tracking-[0.16em] text-[#075E68]">
-            The booking process
+            {t("The booking process")}
           </p>
           <h2
             id="how-it-works-heading"
             className="mt-2 text-3xl font-black tracking-tight text-[#183238] sm:text-4xl"
           >
-            How it works
+            {t("How it works")}
           </h2>
           <p className="mt-3 text-base leading-7 text-[#52676C]">
-            Follow these steps to request a service. Payment and reservation
-            confirmation are separate; your reservation is confirmed only when
-            its status is verified.
+            {t(
+              "Follow these steps to request a service. Payment and reservation confirmation are separate; your reservation is confirmed only when its status is verified.",
+            )}
           </p>
         </div>
 
@@ -67,10 +69,10 @@ export default function HowItWorks() {
                 {step.number}
               </span>
               <h3 className="mt-5 text-lg font-bold text-[#183238]">
-                {step.title}
+                {t(step.title)}
               </h3>
               <p className="mt-2 text-sm leading-6 text-[#52676C]">
-                {step.description}
+                {t(step.description)}
               </p>
             </li>
           ))}
@@ -82,7 +84,7 @@ export default function HowItWorks() {
             onClick={() => navigate("/reserver")}
             className="min-h-12 rounded-lg bg-[#087F8C] px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-[#075E68] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087F8C] focus-visible:ring-offset-2"
           >
-            Start booking
+            {t("Start booking")}
           </button>
         </div>
       </div>

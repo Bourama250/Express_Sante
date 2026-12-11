@@ -1,3 +1,5 @@
+import { useLanguage } from "../../../shared/i18n/LanguageContext";
+
 const benefits = [
   {
     number: "01",
@@ -26,6 +28,7 @@ const benefits = [
 ];
 
 export default function WhyChooseUs() {
+  const { t } = useLanguage();
   return (
     <section
       id="about"
@@ -35,18 +38,18 @@ export default function WhyChooseUs() {
       <div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:items-start">
         <div className="max-w-xl">
           <p className="text-sm font-bold uppercase tracking-[0.16em] text-[#075E68]">
-            About the experience
+            {t("About the experience")}
           </p>
           <h2
             id="why-choose-us-heading"
             className="mt-2 text-3xl font-black tracking-tight text-[#183238] sm:text-4xl"
           >
-            Care requests, with clear steps
+            {t("Care requests, with clear steps")}
           </h2>
           <p className="mt-4 text-base leading-7 text-[#52676C]">
-            Express Santé brings service discovery and appointment requests
-            together in one online flow, with care requests coordinated through
-            the clinic.
+            {t(
+              "Express Santé brings service discovery and appointment requests together in one online flow, with care requests coordinated through the clinic.",
+            )}
           </p>
         </div>
 
@@ -63,10 +66,10 @@ export default function WhyChooseUs() {
                 {benefit.number}
               </span>
               <h3 className="mt-3 text-lg font-bold text-[#183238]">
-                {benefit.title}
+                {t(benefit.title)}
               </h3>
               <p className="mt-2 text-sm leading-6 text-[#52676C]">
-                {benefit.description}
+                {t(benefit.description)}
               </p>
             </li>
           ))}

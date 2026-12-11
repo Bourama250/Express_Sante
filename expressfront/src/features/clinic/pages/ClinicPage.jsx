@@ -1,5 +1,7 @@
 import React from "react";
+import { useLanguage } from "../../../shared/i18n/LanguageContext";
 const Agences = () => {
+  const { t } = useLanguage();
   return (
     <div>
       <div className="agence-page">
@@ -7,21 +9,19 @@ const Agences = () => {
           {/* IMAGE */}
           <img
             src="agence.png"
-            alt="Nos agences Santé Mobile"
+            alt={t("Nos agences Santé Mobile")}
             className="agence-image"
           />
 
           {/* BLOC BLEU */}
           <div className="agence-card">
-            <h1>Nos agences</h1>
+            <h1>{t("Nos agences")}</h1>
 
             <p>
-              Express Santé® est un service de soins à domicile qui vous
-              garantit des soins de santé de qualité dans le confort de votre
-              domicile ou à l'endroit que vous souhaitez.
+              {t("Express Santé® est un service de soins à domicile. Les demandes sont soumises à la disponibilité et à la coordination de la clinique.")}
             </p>
 
-            <p>Vous pourrez trouver ci-dessous toutes nos agences.</p>
+            <p>{t("Consultez les informations de la clinique ci-dessous.")}</p>
           </div>
         </div>
       </div>

@@ -2,9 +2,11 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { listAvailableServices } from "../../services/api/servicesApi";
 import ServiceCard from "../../services/components/ServiceCard";
+import { useLanguage } from "../../../shared/i18n/LanguageContext";
 
 export default function ServicesSection() {
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const [services, setServices] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -48,23 +50,24 @@ export default function ServicesSection() {
       <div className="mx-auto max-w-7xl">
         <div className="mb-8 max-w-2xl">
           <p className="text-sm font-bold uppercase tracking-[0.16em] text-[#075E68]">
-            Care options
+            {t("Care options")}
           </p>
           <h2
             id="home-services-heading"
             className="mt-2 text-3xl font-black tracking-tight text-[#183238] sm:text-4xl"
           >
-            Available services
+            {t("Available services")}
           </h2>
           <p className="mt-3 text-base leading-7 text-[#52676C]">
-            Services shown here are provided by the clinic’s current
-            availability.
+            {t(
+              "Services shown here are provided by the clinic’s current availability.",
+            )}
           </p>
         </div>
 
         {loading ? (
           <div
-            aria-label="Loading available services"
+            aria-label={t("Loading available services")}
             role="status"
             className="grid gap-6 md:grid-cols-2 xl:grid-cols-3"
           >
@@ -86,11 +89,11 @@ export default function ServicesSection() {
             role="alert"
             className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm font-medium text-red-800"
           >
-            {error}
+            {t(error)}
           </p>
         ) : services.length === 0 ? (
           <p className="rounded-xl border border-[#DCE8EA] bg-[#F6F9FA] p-5 text-sm text-[#52676C]">
-            No services are currently available.
+            {t("No services are currently available.")}
           </p>
         ) : (
           <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">

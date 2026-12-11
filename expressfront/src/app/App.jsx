@@ -1,6 +1,8 @@
 import { BrowserRouter } from "react-router-dom";
 import { AuthProvider } from "../features/auth/model/AuthContext";
 import AppRoutes from "./routes";
+import { LanguageProvider } from "../shared/i18n/LanguageContext";
+import LanguageSwitcher from "../shared/i18n/LanguageSwitcher";
 
 export default function App() {
   return (
@@ -10,9 +12,12 @@ export default function App() {
         v7_relativeSplatPath: true,
       }}
     >
-      <AuthProvider>
-        <AppRoutes />
-      </AuthProvider>
+      <LanguageProvider>
+        <AuthProvider>
+          <LanguageSwitcher />
+          <AppRoutes />
+        </AuthProvider>
+      </LanguageProvider>
     </BrowserRouter>
   );
 }

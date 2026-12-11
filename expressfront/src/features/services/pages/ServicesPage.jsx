@@ -4,9 +4,11 @@ import { useNavigate } from "react-router-dom";
 import { listAvailableServices } from "../api/servicesApi";
 
 import Service from "../components/ServiceCard";
+import { useLanguage } from "../../../shared/i18n/LanguageContext";
 
 const Services = () => {
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const [services, setServices] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -54,26 +56,24 @@ const Services = () => {
               Express Santé
             </span>
             <span className="rounded-full bg-white px-3 py-1 text-slate-600 shadow-sm ring-1 ring-slate-200">
-              Services à domicile
+              {t("Services à domicile")}
             </span>
           </div>
 
           <div className="grid items-center gap-6 lg:grid-cols-[1fr_400px]">
             <div>
               <h1 className="text-[clamp(2.35rem,4.8vw,4rem)] font-black leading-none tracking-tight text-slate-900">
-                Nos Services
+                {t("Nos Services")}
               </h1>
               <p className="mt-3 max-w-2xl text-base leading-7 text-slate-600 sm:text-lg">
-                Découvrez une offre complète pensée pour répondre à vos besoins,
-                avec des services de qualité, personnalisés et accessibles en
-                toute simplicité.
+                {t("Découvrez une offre complète pensée pour répondre à vos besoins, avec des services personnalisés et accessibles.")}
               </p>
             </div>
 
             <div className="overflow-hidden rounded-[1.8rem] bg-white p-2 shadow-[0_24px_60px_rgba(14,116,144,0.14)] ring-1 ring-sky-100">
               <img
                 src="IMG-20251010-WA0015.jpg"
-                alt="Services Express Santé"
+                alt={t("Services Express Santé")}
                 className="h-[230px] w-full rounded-[1.3rem] object-cover"
               />
             </div>
@@ -85,11 +85,10 @@ const Services = () => {
         <div className="mb-6 flex items-center justify-between gap-3">
           <div>
             <h2 className="text-2xl font-black text-slate-900 sm:text-3xl">
-              Offres disponibles
+              {t("Offres disponibles")}
             </h2>
             <p className="mt-1 text-sm text-slate-500">
-              Une sélection de services conçue pour un accompagnement rapide et
-              fiable.
+              {t("Une sélection de services pour répondre à vos demandes.")}
             </p>
           </div>
         </div>
@@ -111,11 +110,11 @@ const Services = () => {
             ))
           ) : error ? (
             <div className="rounded-[1.5rem] bg-red-50 p-6 text-red-700 shadow-[0_18px_40px_rgba(15,23,42,0.08)] ring-1 ring-red-200 md:col-span-2 xl:col-span-3">
-              {error}
+              {t(error)}
             </div>
           ) : services.length === 0 ? (
             <div className="rounded-[1.5rem] bg-white p-6 text-slate-600 shadow-[0_18px_40px_rgba(15,23,42,0.08)] ring-1 ring-slate-200 md:col-span-2 xl:col-span-3">
-              No services found.
+              {t("No services found.")}
             </div>
           ) : (
             services.map((service) => (

@@ -1,5 +1,7 @@
 import React from "react";
+import { useLanguage } from "../../../shared/i18n/LanguageContext";
 const Blog = () => {
+  const { t } = useLanguage();
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
       <div className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
@@ -38,7 +40,7 @@ const Blog = () => {
               </p>
 
               <div className="mt-5 flex items-center justify-between text-sm text-slate-500">
-                <span>0 commentaire</span>
+                <span>{t("0 commentaire")}</span>
                 <span className="font-semibold text-rose-500">❤ 6</span>
               </div>
             </div>
@@ -79,7 +81,7 @@ const Blog = () => {
               </p>
 
               <div className="mt-5 flex items-center justify-between text-sm text-slate-500">
-                <span>0 commentaire</span>
+                <span>{t("0 commentaire")}</span>
                 <span className="font-semibold text-rose-500">❤ 4</span>
               </div>
             </div>

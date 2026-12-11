@@ -1,7 +1,9 @@
 import { useNavigate } from "react-router-dom";
+import { useLanguage } from "../../../shared/i18n/LanguageContext";
 
 export default function FinalCTA() {
   const navigate = useNavigate();
+  const { t } = useLanguage();
 
   return (
     <section
@@ -17,7 +19,7 @@ export default function FinalCTA() {
             id="final-cta-heading"
             className="mt-2 text-3xl font-black tracking-tight sm:text-4xl"
           >
-            Your Health. Our Priority.
+            {t("Your Health. Our Priority.")}
           </h2>
         </div>
         <button
@@ -25,7 +27,7 @@ export default function FinalCTA() {
           onClick={() => navigate("/reserver")}
           className="min-h-12 rounded-lg bg-white px-6 py-3 text-sm font-bold text-[#075E68] transition-colors hover:bg-[#EAF4F8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#075E68]"
         >
-          Book a Service
+          {t("Book a Service")}
         </button>
       </div>
     </section>

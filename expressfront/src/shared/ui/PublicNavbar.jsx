@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../features/auth/hooks/useAuth";
 import { roleHomePath } from "../../features/auth/model/roles";
+import { useLanguage } from "../i18n/LanguageContext";
 
 const navItems = [
   { label: "Home", target: "/", type: "route" },
@@ -15,6 +16,7 @@ export default function PublicNavbar() {
   const navigate = useNavigate();
   const location = useLocation();
   const { user, logout } = useAuth();
+  const { t } = useLanguage();
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
@@ -43,7 +45,7 @@ export default function PublicNavbar() {
   return (
     <header className="sticky top-0 z-50 border-b border-[#DCE8EA] bg-white/95 backdrop-blur-md">
       <nav
-        aria-label="Navigation principale"
+        aria-label={t("Main navigation")}
         className="mx-auto flex h-[72px] max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8"
       >
         <button
@@ -75,7 +77,7 @@ export default function PublicNavbar() {
                     : "text-[#64777C] hover:text-[#183238]"
                 }`}
               >
-                {item.label}
+                {t(item.label)}
                 {active && (
                   <span className="absolute bottom-1 left-3 right-3 h-0.5 rounded-full bg-[#087F8C]" />
                 )}
@@ -94,7 +96,7 @@ export default function PublicNavbar() {
               }}
               className="min-h-11 rounded-lg px-3 text-sm font-semibold text-[#64777C] transition-colors hover:bg-[#F6F9FA] hover:text-[#183238] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087F8C] focus-visible:ring-offset-2"
             >
-              Logout
+              {t("Logout")}
             </button>
           )}
           <button
@@ -102,21 +104,21 @@ export default function PublicNavbar() {
             onClick={() => navigate(user ? roleHomePath(user.role) : "/login")}
             className="min-h-11 rounded-lg border border-[#DCE8EA] px-4 text-sm font-semibold text-[#183238] transition-colors hover:border-[#087F8C] hover:bg-[#F6F9FA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087F8C] focus-visible:ring-offset-2"
           >
-            {user ? "My account" : "Login"}
+            {t(user ? "My account" : "Login")}
           </button>
           <button
             type="button"
             onClick={() => navigate("/reserver")}
             className="min-h-11 rounded-lg bg-[#087F8C] px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#075E68] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087F8C] focus-visible:ring-offset-2"
           >
-            Book a Service
+            {t("Book a Service")}
           </button>
         </div>
 
         <button
           type="button"
           aria-label={
-            menuOpen ? "Close navigation menu" : "Open navigation menu"
+            t(menuOpen ? "Close navigation menu" : "Open navigation menu")
           }
           aria-expanded={menuOpen}
           aria-controls="mobile-navigation"
@@ -158,7 +160,7 @@ export default function PublicNavbar() {
                     : "text-[#64777C] hover:bg-[#F6F9FA] hover:text-[#183238]"
                 }`}
               >
-                {item.label}
+                {t(item.label)}
               </button>
             ))}
 
@@ -170,14 +172,14 @@ export default function PublicNavbar() {
                 }
                 className="min-h-12 rounded-lg border border-[#DCE8EA] px-3 text-sm font-semibold text-[#183238] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087F8C]"
               >
-                {user ? "My account" : "Login"}
+                {t(user ? "My account" : "Login")}
               </button>
               <button
                 type="button"
                 onClick={() => navigate("/reserver")}
                 className="min-h-12 rounded-lg bg-[#087F8C] px-3 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087F8C]"
               >
-                Book a Service
+                {t("Book a Service")}
               </button>
             </div>
 
@@ -190,7 +192,7 @@ export default function PublicNavbar() {
                 }}
                 className="mt-1 min-h-12 rounded-lg px-3 text-left text-sm font-semibold text-[#64777C] hover:bg-[#F6F9FA]"
               >
-                Logout
+                {t("Logout")}
               </button>
             )}
           </div>

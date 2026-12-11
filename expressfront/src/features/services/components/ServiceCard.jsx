@@ -1,6 +1,8 @@
 import React from "react";
+import { useLanguage } from "../../../shared/i18n/LanguageContext";
 
 const Service = ({ service, onBook }) => {
+  const { t } = useLanguage();
   const serviceName = service?.Nom || service?.nom;
   const servicePrice = service?.prix;
   const serviceDescription = service?.description;
@@ -11,12 +13,12 @@ const Service = ({ service, onBook }) => {
       {serviceImage ? (
         <img
           src={serviceImage}
-          alt={serviceName || "Service image"}
+          alt={serviceName || t("Service image")}
           className="h-56 w-full object-cover"
         />
       ) : (
         <div className="flex h-56 w-full items-center justify-center bg-slate-100 text-sm text-slate-500">
-          No image available
+          {t("No image available")}
         </div>
       )}
 
@@ -26,13 +28,13 @@ const Service = ({ service, onBook }) => {
         </div>
 
         <div>
-          <span className="text-sm font-medium text-slate-600">Price:</span>
+          <span className="text-sm font-medium text-slate-600">{t("Price:")}</span>
           <p className="text-lg font-semibold text-slate-900">{servicePrice}</p>
         </div>
 
         <div>
           <span className="text-sm font-medium text-slate-600">
-            Description:
+            {t("Description:")}
           </span>
           <p className="text-sm leading-6 text-slate-700">
             {serviceDescription}
@@ -44,7 +46,7 @@ const Service = ({ service, onBook }) => {
           onClick={() => onBook?.(service)}
           className="mt-2 w-full rounded-lg bg-blue-600 px-4 py-2 font-semibold text-white transition hover:bg-blue-700"
         >
-          Book
+          {t("Book")}
         </button>
       </div>
     </div>
