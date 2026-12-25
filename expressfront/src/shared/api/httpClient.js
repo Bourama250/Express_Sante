@@ -1,14 +1,21 @@
 import axios from "axios";
 
-const BACKEND_ORIGIN = "http://localhost:8081";
+// In production the env var is set at build time (see .env.production).
+// In development with `npm start` the CRA proxy forwards relative paths,
+// so we fall back to "" (relative) which lets the proxy handle it.
+const BASE_URL = process.env.REACT_APP_API_URL || "";
+
 let accessToken = null;
 let refreshPromise = null;
 
 export function normalizeApiUrl(url) {
-  if (typeof url !== "string" || !url.startsWith(BACKEND_ORIGIN)) {
-    return url;
+  if (typeof url !== "string") return url;
+  // If a full URL matching our base was accidentally passed in, strip it
+  // so we always send relative paths (nginx/proxy handles routing).
+  if (BASE_URL && url.startsWith(BASE_URL)) {
+    return url.slice(BASE_URL.length) || "/";
   }
-  return url.replace(BACKEND_ORIGIN, "");
+  return url;
 }
 
 export function setAccessToken(token) {
@@ -19,9 +26,15 @@ export function clearAccessToken() {
   accessToken = null;
 }
 
+// Resolve a path like "/auth/refresh" against BASE_URL.
+// When BASE_URL is "" (dev proxy), returns the path as-is.
+function resolveUrl(path) {
+  return BASE_URL ? `${BASE_URL}${path}` : path;
+}
+
 async function refreshAccessToken() {
   if (!refreshPromise) {
-    refreshPromise = fetch("/auth/refresh", {
+    refreshPromise = fetch(resolveUrl("/auth/refresh"), {
       method: "POST",
       credentials: "include",
     })
@@ -42,11 +55,12 @@ async function refreshAccessToken() {
 }
 
 export async function apiFetch(url, options = {}) {
-  const normalizedUrl = normalizeApiUrl(url);
+  // url is always a relative path like "/auth/login"
+  const resolved = resolveUrl(url);
   const send = () => {
     const headers = { ...options.headers, "Content-Type": "application/json" };
     if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
-    return fetch(normalizedUrl, {
+    return fetch(resolved, {
       ...options,
       credentials: "include",
       headers,
@@ -54,16 +68,20 @@ export async function apiFetch(url, options = {}) {
   };
 
   let response = await send();
-  if (response.status === 401 && !String(normalizedUrl).startsWith("/auth/")) {
+  if (response.status === 401 && !url.startsWith("/auth/")) {
     const auth = await refreshAccessToken();
     if (auth) response = await send();
   }
   return response;
 }
 
-export const apiClient = axios.create({ withCredentials: true });
+export const apiClient = axios.create({
+  baseURL: BASE_URL || undefined,
+  withCredentials: true,
+});
 
 apiClient.interceptors.request.use((config) => {
+  // normalizeApiUrl strips BASE_URL if someone accidentally passed a full URL
   config.url = normalizeApiUrl(config.url);
   if (accessToken) config.headers.Authorization = `Bearer ${accessToken}`;
   return config;

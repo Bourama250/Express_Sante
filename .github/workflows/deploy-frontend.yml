@@ -28,20 +28,13 @@ jobs:
 
       - name: Build
         env:
-          REACT_APP_API_URL: http://16.192.251.212:8081
+          # REACT_APP_API_URL is intentionally empty: the production nginx container
+          # proxies /auth/ and /express/ to the backend, so relative paths are correct.
+          REACT_APP_API_URL: ""
           REACT_APP_STRIPE_PUBLISHABLE_KEY: ${{ secrets.STRIPE_PUBLISHABLE_KEY }}
           REACT_APP_GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
           REACT_APP_STRIPE_CURRENCY: usd
         run: npm run build
-
-      - name: Deploy to EC2
-        uses: appleboy/ssh-action@v1.0.0
-        with:
-          host: ${{ secrets.EC2_HOST }}
-          username: ${{ secrets.EC2_USER }}
-          key: ${{ secrets.EC2_SSH_KEY }}
-          script: |
-            sudo rm -rf /var/www/expresssante/*
 
       - name: Copy build to EC2
         uses: appleboy/scp-action@v0.1.7
@@ -50,5 +43,16 @@ jobs:
           username: ${{ secrets.EC2_USER }}
           key: ${{ secrets.EC2_SSH_KEY }}
           source: "expressfront/build/*"
-          target: "/var/www/expresssante"
+          target: "/home/ubuntu/Express_Sante/expressfront/build"
           strip_components: 2
+
+      - name: Rebuild and restart frontend container on EC2
+        uses: appleboy/ssh-action@v1.0.0
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          script: |
+            cd ~/Express_Sante/expressfront
+            docker-compose build --no-cache frontend
+            docker-compose up -d --force-recreate frontend

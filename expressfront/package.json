@@ -2,7 +2,7 @@
   "name": "expressfront",
   "version": "0.1.0",
   "private": true,
-  "proxy": "http://backend:8081",
+  "proxy": "http://localhost:8081",
   "dependencies": {
     "@react-google-maps/api": "^2.20.7",
     "@stripe/react-stripe-js": "^6.8.0",
