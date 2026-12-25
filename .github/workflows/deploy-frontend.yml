@@ -69,4 +69,5 @@ jobs:
 
             cd ~/Express_Sante/expressfront
             docker-compose build --no-cache frontend
-            docker-compose up -d --force-recreate frontend
+            docker-compose rm -sf frontend
+            docker-compose up -d frontend
