@@ -36,6 +36,16 @@ jobs:
           REACT_APP_STRIPE_CURRENCY: usd
         run: npm run build
 
+      - name: Prepare build directory on EC2
+        uses: appleboy/ssh-action@v1.0.0
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          script: |
+            rm -rf ~/Express_Sante/expressfront/build
+            mkdir -p ~/Express_Sante/expressfront/build
+
       - name: Copy build to EC2
         uses: appleboy/scp-action@v0.1.7
         with:
@@ -53,6 +63,10 @@ jobs:
           username: ${{ secrets.EC2_USER }}
           key: ${{ secrets.EC2_SSH_KEY }}
           script: |
+            # Stop any container holding port 80 (the original standalone container)
+            docker stop expressfront 2>/dev/null || true
+            docker rm   expressfront 2>/dev/null || true
+
             cd ~/Express_Sante/expressfront
             docker-compose build --no-cache frontend
             docker-compose up -d --force-recreate frontend
