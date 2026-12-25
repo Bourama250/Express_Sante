@@ -1,4 +1,4 @@
-import { roleLabels } from "../../../../app/layouts/DashboardLayout";
+import { roleLabels } from "../../dashboardConfig";
 
 export default function AdminDashboard({
   users,
@@ -48,7 +48,7 @@ export default function AdminDashboard({
 }) {
   return (
     <>
-            <section className="mt-10 rounded-3xl border border-slate-200 bg-slate-50 p-5 shadow-sm">
+            <section id="users" className="mt-10 scroll-mt-24 rounded-3xl border border-slate-200 bg-slate-50 p-5 shadow-sm">
               <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <h2 className="text-xl font-semibold text-slate-900">
@@ -170,7 +170,7 @@ export default function AdminDashboard({
               )}
             </section>
 
-            <section className="mt-10 rounded-3xl border border-slate-200 bg-slate-50 p-5 shadow-sm">
+            <section id="services" className="mt-10 scroll-mt-24 rounded-3xl border border-slate-200 bg-slate-50 p-5 shadow-sm">
               <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <h2 className="text-xl font-semibold text-slate-900">
@@ -291,7 +291,7 @@ export default function AdminDashboard({
               )}
             </section>
 
-            <section className="mt-10 rounded-3xl border border-slate-200 bg-slate-50 p-5 shadow-sm">
+            <section id="missions" className="mt-10 scroll-mt-24 rounded-3xl border border-slate-200 bg-slate-50 p-5 shadow-sm">
               <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <h2 className="text-xl font-semibold text-slate-900">
@@ -379,7 +379,7 @@ export default function AdminDashboard({
               )}
             </section>
 
-            <section className="mt-10 rounded-3xl border border-slate-200 bg-slate-50 p-5 shadow-sm">
+            <section id="blog" className="mt-10 scroll-mt-24 rounded-3xl border border-slate-200 bg-slate-50 p-5 shadow-sm">
               <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <h2 className="text-xl font-semibold text-slate-900">Articles du blog</h2>
@@ -452,7 +452,7 @@ export default function AdminDashboard({
               )}
             </section>
 
-            <section className="mt-10 rounded-3xl border border-slate-200 bg-slate-50 p-5 shadow-sm">
+            <section id="reservations" className="mt-10 scroll-mt-24 rounded-3xl border border-slate-200 bg-slate-50 p-5 shadow-sm">
               <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <h2 className="text-xl font-semibold text-slate-900">
@@ -538,7 +538,7 @@ export default function AdminDashboard({
               )}
             </section>
 
-            <section className="mt-10 rounded-3xl border border-slate-200 bg-slate-50 p-5 shadow-sm">
+            <section id="payments" className="mt-10 scroll-mt-24 rounded-3xl border border-slate-200 bg-slate-50 p-5 shadow-sm">
               <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <h2 className="text-xl font-semibold text-slate-900">
@@ -621,7 +621,7 @@ export default function AdminDashboard({
               )}
             </section>
 
-            <section className="mt-10 rounded-3xl border border-slate-200 bg-slate-50 p-5 shadow-sm">
+            <section id="reports" className="mt-10 scroll-mt-24 rounded-3xl border border-slate-200 bg-slate-50 p-5 shadow-sm">
               <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <h2 className="text-xl font-semibold text-slate-900">

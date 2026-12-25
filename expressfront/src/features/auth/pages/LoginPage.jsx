@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 import { login } from "../api/authApi";
-import { roleHomePath } from "../model/roles";
+import { normalizeRole, roleHomePath } from "../model/roles";
 import { useLanguage } from "../../../shared/i18n/LanguageContext";
 
 export default function Login() {
@@ -22,8 +22,15 @@ export default function Login() {
     setSubmitting(true);
     try {
       const { data } = await login({ email, password });
+      const normalizedRole = normalizeRole(data?.user?.role);
+      if (!normalizedRole) {
+        setError(
+          "Le rôle de ce compte n’est pas reconnu. Contactez un administrateur.",
+        );
+        return;
+      }
       loginFromResponse(data);
-      navigate(location.state?.from ?? roleHomePath(data.user?.role), {
+      navigate(location.state?.from ?? roleHomePath(normalizedRole), {
         replace: true,
       });
     } catch (requestError) {

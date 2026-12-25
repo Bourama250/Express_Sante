@@ -115,7 +115,8 @@ export default function PatientBookingsPanel() {
 
   return (
     <section
-      className="mt-8 space-y-8"
+      id="appointments"
+      className="mt-8 scroll-mt-24 space-y-8"
       aria-label="Mes réservations et paiements"
     >
       <section className="rounded-3xl border border-slate-200 bg-slate-50 p-5 shadow-sm">
@@ -268,7 +269,7 @@ export default function PatientBookingsPanel() {
         )}
       </section>
 
-      <section className="rounded-3xl border border-slate-200 bg-slate-50 p-5 shadow-sm">
+      <section id="payments" className="scroll-mt-24 rounded-3xl border border-slate-200 bg-slate-50 p-5 shadow-sm">
         <h2 className="mb-5 text-xl font-semibold text-slate-900">
           Historique des paiements
         </h2>

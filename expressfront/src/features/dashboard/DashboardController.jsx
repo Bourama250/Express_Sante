@@ -16,12 +16,13 @@ import {
 } from "./admin/api/adminApi";
 import AdminDashboard from "./admin/components/AdminDashboard";
 import DashboardShell from "../../app/layouts/DashboardLayout";
+import { normalizeRole } from "../auth/model/roles";
 
 export default function Dashboard() {
   const navigate = useNavigate();
   const { user } = useAuth();
 
-  const role = user?.role?.toLowerCase() ?? "patient";
+  const role = normalizeRole(user?.role) ?? "patient";
   const panelByRole = {
     admin: {
       title: "Tableau de bord Administrateur",

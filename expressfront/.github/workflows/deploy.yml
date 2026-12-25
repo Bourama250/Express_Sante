@@ -12,38 +12,76 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '18'
-          cache: 'npm'
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Build
+      - name: Build production image
         env:
-          REACT_APP_API_URL: http://16.192.251.212:8081
-          REACT_APP_STRIPE_PUBLISHABLE_KEY: ${{ secrets.STRIPE_PUBLISHABLE_KEY }}
-          REACT_APP_GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
-          REACT_APP_STRIPE_CURRENCY: usd
-        run: npm run build
+          STRIPE_PUBLISHABLE_KEY: ${{ secrets.STRIPE_PUBLISHABLE_KEY }}
+          MAPBOX_ACCESS_TOKEN: ${{ secrets.MAPBOX_ACCESS_TOKEN }}
+          STRIPE_CURRENCY: ${{ secrets.STRIPE_CURRENCY || 'usd' }}
+        run: |
+          test -n "$STRIPE_PUBLISHABLE_KEY" || {
+            echo "STRIPE_PUBLISHABLE_KEY is required" >&2
+            exit 1
+          }
+          docker build \
+            --build-arg REACT_APP_STRIPE_PUBLISHABLE_KEY="$STRIPE_PUBLISHABLE_KEY" \
+            --build-arg REACT_APP_MAPBOX_ACCESS_TOKEN="$MAPBOX_ACCESS_TOKEN" \
+            --build-arg REACT_APP_STRIPE_CURRENCY="$STRIPE_CURRENCY" \
+            --tag expressfront:production .
+          docker save expressfront:production -o expressfront.tar
 
-      - name: Deploy to EC2
+      - name: Prepare deployment directory
         uses: appleboy/ssh-action@v1.0.0
         with:
           host: ${{ secrets.EC2_HOST }}
           username: ${{ secrets.EC2_USER }}
           key: ${{ secrets.EC2_SSH_KEY }}
           script: |
-            sudo rm -rf /var/www/expresssante/*
+            sudo mkdir -p /opt/expresssante
+            sudo chown "$USER":"$USER" /opt/expresssante
 
-      - name: Copy build to EC2
+      - name: Copy deployment files
         uses: appleboy/scp-action@v0.1.7
         with:
           host: ${{ secrets.EC2_HOST }}
           username: ${{ secrets.EC2_USER }}
           key: ${{ secrets.EC2_SSH_KEY }}
-          source: "build/*"
-          target: "/var/www/expresssante"
-          strip_components: 1
+          source: "docker-compose.yml,nginx.conf,Dockerfile,expressfront.tar"
+          target: "/opt/expresssante"
+
+      - name: Start production containers
+        uses: appleboy/ssh-action@v1.0.0
+        env:
+          BACKEND_PATH: ${{ secrets.BACKEND_PATH }}
+          MYSQL_USER: ${{ secrets.MYSQL_USER }}
+          MYSQL_PASSWORD: ${{ secrets.MYSQL_PASSWORD }}
+          MYSQL_ROOT_PASSWORD: ${{ secrets.MYSQL_ROOT_PASSWORD }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          AUTH_COOKIE_SECURE: ${{ secrets.AUTH_COOKIE_SECURE || 'true' }}
+          ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+          FRONTEND_PORT: ${{ secrets.FRONTEND_PORT || '80' }}
+          STRIPE_PUBLISHABLE_KEY: ${{ secrets.STRIPE_PUBLISHABLE_KEY }}
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          envs: "BACKEND_PATH,MYSQL_USER,MYSQL_PASSWORD,MYSQL_ROOT_PASSWORD,JWT_SECRET,AUTH_COOKIE_SECURE,ADMIN_EMAIL,ADMIN_PASSWORD,FRONTEND_PORT,STRIPE_PUBLISHABLE_KEY"
+          script: |
+            cd /opt/expresssante
+            cat > .env <<EOF
+            BACKEND_PATH=$BACKEND_PATH
+            MYSQL_USER=$MYSQL_USER
+            MYSQL_PASSWORD=$MYSQL_PASSWORD
+            MYSQL_ROOT_PASSWORD=$MYSQL_ROOT_PASSWORD
+            JWT_SECRET=$JWT_SECRET
+            AUTH_COOKIE_SECURE=$AUTH_COOKIE_SECURE
+            ADMIN_EMAIL=$ADMIN_EMAIL
+            ADMIN_PASSWORD=$ADMIN_PASSWORD
+            FRONTEND_PORT=$FRONTEND_PORT
+            REACT_APP_STRIPE_PUBLISHABLE_KEY=$STRIPE_PUBLISHABLE_KEY
+            EOF
+            chmod 600 .env
+            docker load -i expressfront.tar
+            docker compose --env-file .env up -d --no-build
+            docker compose --env-file .env ps
+            rm -f expressfront.tar

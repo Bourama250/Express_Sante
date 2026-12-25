@@ -1,22 +1,30 @@
 services:
   frontend:
-    build: .
+    image: expressfront:production
+    build:
+      context: .
+      args:
+        REACT_APP_MAPBOX_ACCESS_TOKEN: ${REACT_APP_MAPBOX_ACCESS_TOKEN:-}
+        REACT_APP_GOOGLE_MAPBOX_API_KEY: ${REACT_APP_GOOGLE_MAPBOX_API_KEY:-}
+        REACT_APP_STRIPE_PUBLISHABLE_KEY: ${REACT_APP_STRIPE_PUBLISHABLE_KEY:?Set REACT_APP_STRIPE_PUBLISHABLE_KEY in .env}
+        REACT_APP_STRIPE_CURRENCY: ${REACT_APP_STRIPE_CURRENCY:-usd}
+    restart: unless-stopped
     ports:
-      - "3000:3000"
-    environment:
-      HOST: 0.0.0.0
-      DANGEROUSLY_DISABLE_HOST_CHECK: "true"
-      REACT_APP_MAPBOX_ACCESS_TOKEN: ${REACT_APP_MAPBOX_ACCESS_TOKEN:-}
-      REACT_APP_GOOGLE_MAPBOX_API_KEY: ${REACT_APP_GOOGLE_MAPBOX_API_KEY:-}
-      REACT_APP_STRIPE_PUBLISHABLE_KEY: ${REACT_APP_STRIPE_PUBLISHABLE_KEY:-}
-      REACT_APP_STRIPE_CURRENCY: ${STRIPE_CURRENCY:-usd}
+      - "${FRONTEND_PORT:-80}:80"
     depends_on:
       - backend
+    healthcheck:
+      test: ["CMD-SHELL", "wget --quiet --spider http://127.0.0.1/ || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
 
   backend:
     image: maven:3.9.9-eclipse-temurin-21
     working_dir: /workspace
-    command: mvn spring-boot:run
+    command: sh -c "mvn -DskipTests package && java -jar target/*.jar"
+    restart: unless-stopped
     volumes:
       - ${BACKEND_PATH:?Set BACKEND_PATH in .env}:/workspace
       - maven-cache:/root/.m2
@@ -31,7 +39,7 @@ services:
       SPRING_DATASOURCE_USERNAME: ${MYSQL_USER:?Set MYSQL_USER in .env}
       SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env (at least 32 characters)}
-      AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE:-false}
+      AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE:-true}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
     depends_on:

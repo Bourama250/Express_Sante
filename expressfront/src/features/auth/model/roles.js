@@ -1,7 +1,10 @@
 const validRoles = new Set(["patient", "admin", "superviseur", "agent"]);
 
 export function normalizeRole(role) {
-  const normalized = String(role ?? "").trim().toLowerCase();
+  const normalized = String(role ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/^role_/, "");
   return validRoles.has(normalized) ? normalized : null;
 }
 
